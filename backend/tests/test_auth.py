@@ -13,13 +13,14 @@ def test_login_me_logout(client: TestClient, db: Session) -> None:
     org = make_org(db)
     user = make_user(db, (org, Role.DISPATCHER))
     db.commit()
-    r = client.post("/api/v1/auth/login", json={"email": user.email.upper(), "password": PASSWORD})
+    r = client.post(
+        "/api/v1/auth/login", json={"email": user.email.upper(), "password": PASSWORD, "client": "mobile"}
+    )
     assert r.status_code == 200
     body = r.json()
     assert body["current_organization_id"] == str(org.id)
     assert body["current_role"] == "DISPATCHER"
-    assert r.cookies.get("fixflow_session")
-    client.cookies.clear()
+    assert body["token"] and body["csrf_token"] is None and not r.cookies.get("fixflow_session")
     h = {"Authorization": f"Bearer {body['token']}"}
     assert client.get("/api/v1/auth/me", headers=h).json()["user"]["email"] == user.email
     assert client.post("/api/v1/auth/logout", headers=h).status_code == 204

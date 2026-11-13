@@ -1,3 +1,4 @@
+import hmac
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -11,7 +12,7 @@ from app.config import settings
 from app.db import get_db
 from app.errors import AppError
 from app.models import OrganizationMembership, Role, User, UserSession
-from app.security import hash_token, now
+from app.security import csrf_for, hash_token, now
 
 DB = Annotated[Session, Depends(get_db)]
 
@@ -31,17 +32,25 @@ class Ctx:
     membership_id: uuid.UUID
 
 
-def bearer_token(request: Request) -> str | None:
+SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+
+
+def bearer_token(request: Request) -> tuple[str | None, bool]:
+    """Returns (token, from_cookie)."""
     header = request.headers.get("authorization", "")
     if header.lower().startswith("bearer "):
-        return header[7:].strip() or None
-    return request.cookies.get(settings.session_cookie_name)
+        return header[7:].strip() or None, False
+    return request.cookies.get(settings.session_cookie_name), True
 
 
 def get_auth(request: Request, db: DB) -> Auth:
-    token = bearer_token(request)
+    token, from_cookie = bearer_token(request)
     if not token:
         raise AppError(401, "unauthorized", "Authentication required")
+    if from_cookie and request.method not in SAFE_METHODS:
+        sent = request.headers.get("x-csrf-token", "")
+        if not hmac.compare_digest(sent, csrf_for(token)):
+            raise AppError(403, "csrf_failed", "Missing or invalid X-CSRF-Token header")
     row = db.execute(
         select(UserSession, User)
         .join(User, User.id == UserSession.user_id)

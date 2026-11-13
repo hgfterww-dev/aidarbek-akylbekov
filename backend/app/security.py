@@ -30,6 +30,10 @@ def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+def csrf_for(token: str) -> str:
+    return hashlib.sha256(f"csrf:{token}".encode()).hexdigest()[:40]
+
+
 def now() -> datetime:
     return datetime.now(UTC)
 

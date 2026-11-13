@@ -78,7 +78,8 @@ def make_property(db: Session, org: Organization) -> Property:
 
 
 def login(client: TestClient, user: User) -> dict[str, str]:
-    r = client.post("/api/v1/auth/login", json={"email": user.email, "password": PASSWORD})
+    r = client.post(
+        "/api/v1/auth/login", json={"email": user.email, "password": PASSWORD, "client": "mobile"}
+    )
     assert r.status_code == 200, r.text
-    client.cookies.clear()
     return {"Authorization": f"Bearer {r.json()['token']}"}

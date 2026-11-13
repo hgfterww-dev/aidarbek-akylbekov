@@ -516,7 +516,9 @@ class Seeder:
             ci = cats.index(cat)
             tech = techs[ci % len(techs)]
             terminal = status in DONE or status == S.CANCELED
-            created = self.now - (timedelta(days=8 + i) if terminal else timedelta(hours=1 + 2 * (i % 5)))
+            created = self.now - (
+                timedelta(days=3 + i % 12, hours=i % 7) if terminal else timedelta(hours=1 + 2 * (i % 5))
+            )
             title, desc = TEXTS[ci % len(TEXTS)]
             values: dict[str, Any] = {
                 "organization_id": org,

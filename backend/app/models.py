@@ -573,6 +573,18 @@ class AuditEvent(IdMixin, Base):
             text("(after ->> 'request_id')"),
             "created_at",
         ),
+        Index(
+            "ix_audit_login_failed_email",
+            text("(after ->> 'email')"),
+            "created_at",
+            postgresql_where=text("action = 'auth.login_failed'"),
+        ),
+        Index(
+            "ix_audit_login_failed_ip",
+            text("(after ->> 'ip')"),
+            "created_at",
+            postgresql_where=text("action = 'auth.login_failed'"),
+        ),
     )
 
 

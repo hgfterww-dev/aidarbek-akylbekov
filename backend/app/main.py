@@ -1,4 +1,5 @@
 from fastapi import APIRouter, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from app import errors
 from app.api import (
@@ -12,6 +13,7 @@ from app.api import (
     materials,
     notes,
     organizations,
+    reports,
     requests,
 )
 from app.config import settings
@@ -23,6 +25,14 @@ app = FastAPI(
     title="FixFlow API", version="1.0.0", openapi_url="/api/v1/openapi.json", docs_url="/api/v1/docs"
 )
 app.add_middleware(BodyLimitMiddleware, max_bytes=settings.max_body_bytes)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-CSRF-Token", "Idempotency-Key", "X-Request-ID"],
+    expose_headers=["X-Request-ID", "Idempotent-Replay", "Retry-After"],
+)
 app.add_middleware(RequestIdMiddleware)
 errors.install(app)
 
@@ -39,6 +49,7 @@ for module in (
     maintenance,
     notes,
     activity,
+    reports,
 ):
     api.include_router(module.router)
 api.include_router(lifecycle.schedule_router)

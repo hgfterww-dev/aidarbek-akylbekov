@@ -39,6 +39,9 @@ class RequestIdMiddleware(BaseHTTPMiddleware):
         try:
             response = await call_next(request)
             response.headers["X-Request-ID"] = rid
+            response.headers.setdefault("X-Content-Type-Options", "nosniff")
+            response.headers.setdefault("X-Frame-Options", "DENY")
+            response.headers.setdefault("Referrer-Policy", "no-referrer")
             ms = (time.perf_counter() - start) * 1000
             log.info("%s %s %s %.1fms", request.method, request.url.path, response.status_code, ms)
             return response

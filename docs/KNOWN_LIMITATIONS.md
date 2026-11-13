@@ -3,11 +3,9 @@
 ## Not implemented yet
 
 - Web (`web/`) and Android (`mobile/`) are empty placeholders. The `web` compose service is behind the `web` profile until the Next.js app exists.
-- Reports (REP-*) and dashboard aggregates beyond `/sla/summary`.
 - Business-hours and holiday management endpoints (the SLA calendar reads the tables; seed fills Mon–Fri 09:00–18:00).
 - Intake images are uploaded after the request is created (`POST /requests/{id}/files`, kind INTAKE, max 3), not in the same call.
 - Requester ↔ property authorization: any active property/asset of the organization is accepted for a requester; there is no per-requester property assignment yet.
-- Login rate limiting / lockout (SEC-03); CORS/CSRF configuration.
 
 ## Behaviour notes
 
@@ -20,6 +18,9 @@
 - Offline conflict (E2E-05): notes/files may carry `assignment_id`; if that assignment is no longer active the server returns 409 `assignment_changed` with the current assignment so the app can keep the draft and ask the technician.
 - Live updates: `GET /events` is Server-Sent Events backed by polling the database every second (audit events + the user's notifications), so it works with several API workers and survives restarts, at the cost of ~1 s latency and one light query per connection per second. Streams end after `timeout` (default 300 s) with a `reconnect` event and stop with `session_expired` when the session is revoked/expired or membership is removed. Clients must re-fetch canonical state after reconnecting; `since` (max 1 h back) narrows the gap. Events carry only IDs/status, never note bodies.
 - Request activity for requesters is filtered to customer-relevant actions and public notes. Security events without an organization (e.g. failed logins for unknown accounts) are stored but not shown in the organization audit timeline.
+- Auth modes: `client: "web"` (default) sets an HttpOnly session cookie plus a readable `fixflow_csrf` cookie; the token is never in the response body. Cookie-authenticated POST/PUT/PATCH/DELETE require `X-CSRF-Token` (derived from the session token). `client: "mobile"` returns a bearer token and sets no cookies. CORS allows only `CORS_ORIGINS` (default `http://localhost:3000`, `http://127.0.0.1:3000`).
+- Login throttling: 5 failed attempts per email or 30 per IP within 15 minutes → 429 with `Retry-After`; counted from `auth.login_failed` audit rows, so it works across workers. A successful login does not reset the window. Behind a reverse proxy the client IP depends on uvicorn `--proxy-headers` trust settings.
+- Reports: ranges are local dates in the organization timezone (default last 30 days, max 366). Utilization = planned assignment minutes (scheduled/accepted/in progress/completed, clipped to the range) ÷ availability minutes minus time off, active technicians only; displayed percentage capped at 100 % (raw ratio also returned). Approved estimate totals are labelled as estimates, not revenue.
 - Lifecycle commands accept an optional `Idempotency-Key` header (8–100 chars). Same key + same payload replays the stored response (`Idempotent-Replay: true`); a different payload returns 409 `idempotency_conflict`. Records live in `idempotency_records`, keyed per organization.
 - Ineligible technician/appointment (skills, availability, time off, inactive, duration, past start) returns 422 `technician_not_eligible`/`invalid_appointment`; an overlap alone returns 409 `schedule_conflict` (also enforced by the DB `EXCLUDE` for races).
 - Availability is checked in the organization timezone; an appointment must fit inside one availability interval of a single local day.
@@ -33,7 +34,8 @@
 
 | Risk | Status | Verification |
 |---|---|---|
-| Brute-force on `/auth/login` | Open: failed attempts are audited (`auth.login_failed`), no rate limit yet | Repeated bad logins all return 401; check `audit_events` |
+| Brute-force on `/auth/login` | Mitigated: DB-backed throttling per email/IP (429), attempts audited | `tests/test_security.py::test_login_throttling` |
+| CSRF on cookie sessions | Mitigated: SameSite=Lax + `X-CSRF-Token` bound to the session | `tests/test_security.py::test_web_login_uses_cookie_and_csrf` |
 | Cross-tenant reference via forged IDs | Mitigated: composite `(organization_id, id)` foreign keys + API returns 404/422 | `tests/test_constraints.py::test_cross_tenant_reference_rejected`, `tests/test_requests.py::test_foreign_ids_rejected` |
 | Double booking under concurrency | Mitigated at DB level: `EXCLUDE USING gist` on active assignments | `tests/test_constraints.py::test_exclude_rejects_overlap` |
 | Negative stock under concurrency | Mitigated at DB level: `CHECK (quantity >= 0)` and conditional `UPDATE ... WHERE quantity >= :n` | `tests/test_constraints.py::test_inventory_never_negative` |
