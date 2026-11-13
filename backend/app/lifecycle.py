@@ -122,13 +122,19 @@ def transition(
 
 
 def estimate_blocks_start(db: Session, request_id: uuid.UUID) -> bool:
-    latest = db.scalar(
-        select(Estimate)
-        .where(Estimate.request_id == request_id, Estimate.status != EstimateStatus.DRAFT)
+    """Work may start without any submitted estimate; otherwise the current one must be APPROVED."""
+    current = db.scalar(
+        select(Estimate.status)
+        .where(
+            Estimate.request_id == request_id,
+            Estimate.status.in_(
+                [EstimateStatus.AWAITING_APPROVAL, EstimateStatus.APPROVED, EstimateStatus.REJECTED]
+            ),
+        )
         .order_by(Estimate.version.desc())
         .limit(1)
     )
-    return latest is not None and latest.status != EstimateStatus.APPROVED
+    return current is not None and current != EstimateStatus.APPROVED
 
 
 @dataclass

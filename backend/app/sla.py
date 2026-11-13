@@ -105,6 +105,24 @@ def schedule(cal: Calendar, req: ServiceRequest, start: datetime) -> None:
     req.sla_at_risk_at = add_business_time(cal, start, max(left - risk, timedelta()))
 
 
+def pause(cal: Calendar, req: ServiceRequest, t: datetime) -> bool:
+    if req.sla_paused_at is not None or req.sla_due_at is None or req.completed_at is not None:
+        return False
+    left = int(business_time_between(cal, t, req.sla_due_at).total_seconds() // 60)
+    req.sla_consumed_minutes = req.sla_budget_minutes - left
+    req.sla_paused_at = t
+    req.sla_due_at = req.sla_at_risk_at = None
+    return True
+
+
+def resume(cal: Calendar, req: ServiceRequest, t: datetime) -> bool:
+    if req.sla_paused_at is None:
+        return False
+    req.sla_paused_at = None
+    schedule(cal, req, t)
+    return True
+
+
 @dataclass(frozen=True)
 class SlaInfo:
     budget_minutes: int
