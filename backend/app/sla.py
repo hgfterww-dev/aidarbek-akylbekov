@@ -52,6 +52,8 @@ def load_calendar(db: Session, organization_id: uuid.UUID) -> Calendar:
 def add_business_time(cal: Calendar, start: datetime, amount: timedelta) -> datetime:
     if not any(cal.hours.values()):
         raise ValueError("calendar has no business hours")
+    if amount < timedelta():
+        return _sub_business_time(cal, start, -amount)
     remaining = amount
     day = start.astimezone(cal.tz).date()
     for _ in range(MAX_DAYS):
@@ -63,6 +65,21 @@ def add_business_time(cal: Calendar, start: datetime, amount: timedelta) -> date
                 return (seg + remaining).astimezone(UTC)
             remaining -= b - seg
         day += timedelta(days=1)
+    raise ValueError("business time out of range")
+
+
+def _sub_business_time(cal: Calendar, start: datetime, amount: timedelta) -> datetime:
+    remaining = amount
+    day = start.astimezone(cal.tz).date()
+    for _ in range(MAX_DAYS):
+        for a, b in reversed(cal.intervals(day)):
+            seg = min(b, start)
+            if seg <= a:
+                continue
+            if remaining <= seg - a:
+                return (seg - remaining).astimezone(UTC)
+            remaining -= seg - a
+        day -= timedelta(days=1)
     raise ValueError("business time out of range")
 
 

@@ -3,7 +3,8 @@
 ## Not implemented yet
 
 - Web (`web/`) and Android (`mobile/`) are empty placeholders. The `web` compose service is behind the `web` profile until the Next.js app exists.
-- Lifecycle transitions, assignment commands and candidate list, estimates API, material-usage commands, idempotent command handling, SLA pause/resume on estimate decisions, escalation job, maintenance generation, notes/files/notifications API, SSE, reports and audit timeline API.
+- Estimates API, material-usage commands, SLA pause/resume on estimate decisions, escalation job, maintenance generation, notes/files/notifications API, SSE, reports and audit timeline API.
+- Completion requires a stored COMPLETION image (LIFE-05); until the files upload endpoint exists, `/complete` can only succeed for requests that already have one (seed/tests).
 - Business-hours and holiday management endpoints (the SLA calendar reads the tables; seed fills Mon–Fri 09:00–18:00).
 - Request intake images (REQ-01) — upload endpoint comes with the files module.
 - Requester ↔ property authorization: any active property/asset of the organization is accepted for a requester; there is no per-requester property assignment yet.
@@ -11,6 +12,10 @@
 
 ## Behaviour notes
 
+- Lifecycle commands accept an optional `Idempotency-Key` header (8–100 chars). Same key + same payload replays the stored response (`Idempotent-Replay: true`); a different payload returns 409 `idempotency_conflict`. Records live in `idempotency_records`, keyed per organization.
+- Ineligible technician/appointment (skills, availability, time off, inactive, duration, past start) returns 422 `technician_not_eligible`/`invalid_appointment`; an overlap alone returns 409 `schedule_conflict` (also enforced by the DB `EXCLUDE` for races).
+- Availability is checked in the organization timezone; an appointment must fit inside one availability interval of a single local day.
+- A reopened request keeps its original `completed_at`, so its SLA outcome stays frozen at the first completion during rework.
 - SLA state is derived from stored instants: `OVERDUE` when the reference time (completion/closure or now) is after `sla_due_at`, `AT_RISK` from `sla_at_risk_at` (25 % of budget left). `remaining_minutes` is business time, so it can be 0 outside business hours while the request is already overdue. While an estimate is awaiting approval, `sla_due_at` is cleared and `sla_consumed_minutes` holds the consumed budget.
 - Seed timestamps are relative to the moment of the first seed run; re-running never changes existing rows, so relative dates drift as days pass. Use `scripts/reset-local.sh --yes` for a fresh demo.
 - Seeded historical (closed/canceled) requests keep their SLA outcome, so several of them appear in the `OVERDUE` filter.

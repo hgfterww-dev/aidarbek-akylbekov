@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.crud import Page, PageParams, like, ref_or_422
 from app.deps import DB, Creator, Ctx, Member
 from app.errors import AppError, not_found
+from app.lifecycle import allowed_actions
 from app.models import (
     Asset,
     AssetStatus,
@@ -112,6 +113,7 @@ class RequestDetail(RequestItem):
     completed_at: datetime | None
     closed_at: datetime | None
     updated_at: datetime
+    allowed_actions: list[str]
 
 
 def visible(stmt: Select[Any], ctx: Ctx) -> Select[Any]:
@@ -326,6 +328,7 @@ def detail(db: Session, ctx: Ctx, req: ServiceRequest) -> RequestDetail:
         completed_at=req.completed_at,
         closed_at=req.closed_at,
         updated_at=req.updated_at,
+        allowed_actions=allowed_actions(db, ctx, req),
     )
 
 
