@@ -442,6 +442,7 @@ class EstimateLine(TenantMixin, Base):
     quantity: Mapped[int] = mapped_column(Integer)
     unit_price: Mapped[int] = mapped_column(BigInteger)
     line_total: Mapped[int] = mapped_column(BigInteger)
+    position: Mapped[int] = mapped_column(SmallInteger, server_default="0")
     __table_args__ = (
         tenant_fk(["estimate_id"], "estimates"),
         tenant_fk(["inventory_item_id"], "inventory_items"),

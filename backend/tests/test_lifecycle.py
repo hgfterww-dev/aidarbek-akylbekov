@@ -206,9 +206,9 @@ def test_request_to_closure(client: TestClient, db: Session) -> None:
     assert act(client, w.requester, rid, "cancel").status_code == 409
 
     events = db.scalars(
-        select(AuditEvent.after).where(
-            AuditEvent.entity_id == rid, AuditEvent.action == "request.status_changed"
-        )
+        select(AuditEvent.after)
+        .where(AuditEvent.entity_id == rid, AuditEvent.action == "request.status_changed")
+        .order_by(AuditEvent.created_at)
     ).all()
     assert [e["status"] for e in events if e] == [
         "TRIAGED",

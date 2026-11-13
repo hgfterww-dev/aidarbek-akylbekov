@@ -89,9 +89,7 @@ def labor_total(minutes: int, rate_per_hour: int) -> int:
 
 def out(db: Session, e: Estimate) -> EstimateOut:
     lines = db.scalars(
-        select(EstimateLine)
-        .where(EstimateLine.estimate_id == e.id)
-        .order_by(EstimateLine.created_at, EstimateLine.id)
+        select(EstimateLine).where(EstimateLine.estimate_id == e.id).order_by(EstimateLine.position)
     )
     decider = db.get(User, e.decided_by) if e.decided_by else None
     return EstimateOut(
@@ -135,7 +133,7 @@ def lock_request(db: Session, ctx: Ctx, request_id: uuid.UUID) -> ServiceRequest
 
 def write_lines(db: Session, ctx: Ctx, e: Estimate, body: EstimateIn) -> None:
     materials = 0
-    for line in body.lines:
+    for pos, line in enumerate(body.lines):
         price = line.unit_price
         desc = line.description
         if line.inventory_item_id:
@@ -157,6 +155,7 @@ def write_lines(db: Session, ctx: Ctx, e: Estimate, body: EstimateIn) -> None:
                 quantity=line.quantity,
                 unit_price=price,
                 line_total=line.quantity * price,
+                position=pos,
             )
         )
         materials += line.quantity * price

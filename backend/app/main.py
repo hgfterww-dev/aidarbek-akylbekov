@@ -1,7 +1,17 @@
 from fastapi import APIRouter, FastAPI
 
 from app import errors
-from app.api import auth, catalog, estimates, health, lifecycle, materials, organizations, requests
+from app.api import (
+    auth,
+    catalog,
+    estimates,
+    health,
+    lifecycle,
+    maintenance,
+    materials,
+    organizations,
+    requests,
+)
 from app.config import settings
 from app.log import RequestIdMiddleware, setup_logging
 
@@ -14,7 +24,7 @@ app.add_middleware(RequestIdMiddleware)
 errors.install(app)
 
 api = APIRouter(prefix="/api/v1")
-for module in (health, auth, organizations, catalog, requests, lifecycle, estimates, materials):
+for module in (health, auth, organizations, catalog, requests, lifecycle, estimates, materials, maintenance):
     api.include_router(module.router)
 api.include_router(lifecycle.schedule_router)
 app.include_router(api)

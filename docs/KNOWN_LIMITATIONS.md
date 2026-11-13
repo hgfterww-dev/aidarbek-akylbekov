@@ -3,7 +3,7 @@
 ## Not implemented yet
 
 - Web (`web/`) and Android (`mobile/`) are empty placeholders. The `web` compose service is behind the `web` profile until the Next.js app exists.
-- SLA escalation job, maintenance generation, notes/files/notifications API, SSE, reports and audit timeline API.
+- Notes/files/notifications API, SSE, reports and audit timeline API.
 - Completion requires a stored COMPLETION image (LIFE-05); until the files upload endpoint exists, `/complete` can only succeed for requests that already have one (seed/tests).
 - Business-hours and holiday management endpoints (the SLA calendar reads the tables; seed fills Mon–Fri 09:00–18:00).
 - Request intake images (REQ-01) — upload endpoint comes with the files module.
@@ -15,6 +15,8 @@
 - Estimates: one DRAFT per request (edit via PUT); submitting a new version supersedes earlier submitted ones; a decision must name the reviewed `version` (409 on mismatch). Withdrawal marks the estimate SUPERSEDED (no separate WITHDRAWN state). Work may start when no estimate was submitted or the latest submitted one is APPROVED.
 - SLA pauses on estimate submission and resumes on approve/reject/withdraw from the remaining business-time budget.
 - Material usage requires `client_command_id` in the body (the idempotency key); quantities are integer units. Only the assigned technician can record usage, only while IN_PROGRESS.
+- Jobs: `scripts/escalate.sh` and `scripts/generate-maintenance.sh` (or `POST /sla/escalations/run`, `POST /maintenance-plans/generate`) run on demand; there is no built-in periodic scheduler — run them from cron/Task Scheduler if needed. Escalation happens once per request (`escalated_at` + notification `dedupe_key`), even if the request later becomes overdue again after a priority change. Paused, completed and terminal requests are not escalated.
+- Maintenance: occurrences step WEEKLY (+7 days) or MONTHLY (same day, clamped to month end) from `first_date`; generated requests use the plan creator as requester. Plans for retired assets or disabled categories are skipped and reported; `MAX_OCCURRENCES` = 500 per plan.
 - Lifecycle commands accept an optional `Idempotency-Key` header (8–100 chars). Same key + same payload replays the stored response (`Idempotent-Replay: true`); a different payload returns 409 `idempotency_conflict`. Records live in `idempotency_records`, keyed per organization.
 - Ineligible technician/appointment (skills, availability, time off, inactive, duration, past start) returns 422 `technician_not_eligible`/`invalid_appointment`; an overlap alone returns 409 `schedule_conflict` (also enforced by the DB `EXCLUDE` for races).
 - Availability is checked in the organization timezone; an appointment must fit inside one availability interval of a single local day.

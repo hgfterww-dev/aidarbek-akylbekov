@@ -830,6 +830,7 @@ class Seeder:
                     quantity=q,
                     unit_price=price,
                     line_total=q * price,
+                    position=n,
                 )
             prev = est
 
