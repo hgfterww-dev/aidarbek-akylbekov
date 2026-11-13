@@ -1,0 +1,14 @@
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    database_url: str = "postgresql+psycopg://fixflow:fixflow@127.0.0.1:5432/fixflow"
+    session_ttl_minutes: int = 720
+    session_cookie_name: str = "fixflow_session"
+    cookie_secure: bool = False
+    log_level: str = "INFO"
+
+
+settings = Settings()
