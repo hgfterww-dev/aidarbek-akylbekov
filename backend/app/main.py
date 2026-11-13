@@ -2,6 +2,7 @@ from fastapi import APIRouter, FastAPI
 
 from app import errors
 from app.api import (
+    activity,
     auth,
     catalog,
     estimates,
@@ -37,6 +38,7 @@ for module in (
     materials,
     maintenance,
     notes,
+    activity,
 ):
     api.include_router(module.router)
 api.include_router(lifecycle.schedule_router)

@@ -533,6 +533,12 @@ class Notification(TenantMixin, Base):
         tenant_fk(["request_id"], "service_requests"),
         UniqueConstraint("organization_id", "recipient_id", "dedupe_key"),
         Index("ix_notifications_org_recipient_created", "organization_id", "recipient_id", "created_at"),
+        Index(
+            "ix_notifications_recipient_unread",
+            "recipient_id",
+            "organization_id",
+            postgresql_where=text("read_at IS NULL"),
+        ),
     )
 
 
@@ -561,6 +567,12 @@ class AuditEvent(IdMixin, Base):
     __table_args__ = (
         Index("ix_audit_events_org_created", "organization_id", "created_at"),
         Index("ix_audit_events_org_entity", "organization_id", "entity_type", "entity_id"),
+        Index(
+            "ix_audit_events_org_after_request",
+            "organization_id",
+            text("(after ->> 'request_id')"),
+            "created_at",
+        ),
     )
 
 

@@ -341,7 +341,7 @@ def withdraw(estimate_id: uuid.UUID, ctx: Staff, db: DB, key: IdemKey = None) ->
             e.id,
             organization_id=ctx.organization_id,
             actor_id=ctx.user.id,
-            after={"version": e.version, "sla_resumed": resumed},
+            after={"request_id": str(req.id), "version": e.version, "sla_resumed": resumed},
         )
         return out(db, e)
 
@@ -377,6 +377,7 @@ def decide(
         actor_id=ctx.user.id,
         before={"status": E.AWAITING_APPROVAL.value},
         after={
+            "request_id": str(req.id),
             "status": to.value,
             "version": e.version,
             "total": e.total,
