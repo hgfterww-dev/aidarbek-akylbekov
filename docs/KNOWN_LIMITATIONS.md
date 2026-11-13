@@ -2,8 +2,8 @@
 
 ## Not implemented yet
 
-- Web (`web/`) and Android (`mobile/`) are empty placeholders. The `web` compose service is behind the `web` profile until the Next.js app exists.
-- Business-hours and holiday management endpoints (the SLA calendar reads the tables; seed fills Mon–Fri 09:00–18:00).
+- Android (`mobile/`) is not implemented yet.
+- Web: no automated UI/e2e tests yet (checked manually in Chrome: login, organization switch, request queue, assignment with slot suggestions, schedule, maintenance); type-checked by `next build`. No dark mode; UI text is English only.
 - Intake images are uploaded after the request is created (`POST /requests/{id}/files`, kind INTAKE, max 3), not in the same call.
 - Requester ↔ property authorization: any active property/asset of the organization is accepted for a requester; there is no per-requester property assignment yet.
 

@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app import errors
 from app.api import (
     activity,
+    admin,
     auth,
     catalog,
     estimates,
@@ -50,6 +51,7 @@ for module in (
     notes,
     activity,
     reports,
+    admin,
 ):
     api.include_router(module.router)
 api.include_router(lifecycle.schedule_router)

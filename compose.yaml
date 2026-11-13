@@ -40,19 +40,21 @@ services:
     restart: unless-stopped
 
   web:
-    image: oven/bun:1-alpine
-    working_dir: /app
-    command: ["sh", "-c", "if [ -f package.json ]; then bun install && bun run dev -- -H 0.0.0.0 -p 3000; else echo 'web: not implemented yet' && sleep infinity; fi"]
-    environment:
-      API_URL: http://backend:8000
+    build:
+      context: ./web
+      args:
+        API_URL: http://backend:8000
     ports:
       - "${WEB_PORT:-3000}:3000"
-    volumes:
-      - ./web:/app
     depends_on:
       backend:
         condition: service_healthy
-    profiles: ["web"]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/login"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
 
 volumes:
   db-data:

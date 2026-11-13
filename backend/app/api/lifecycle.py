@@ -42,7 +42,9 @@ from app.models import (
     Role,
     ServiceCategory,
     ServiceRequest,
+    TechnicianAvailability,
     TechnicianProfile,
+    TechnicianTimeOff,
     User,
     WorkNote,
 )
@@ -656,3 +658,100 @@ def schedule_view(
             )
         )
     return items
+
+
+class SuggestionOut(BaseModel):
+    technician_id: uuid.UUID
+    technician_name: str
+    start_at: datetime
+    end_at: datetime
+    in_preferred_window: bool
+
+
+@router.get("/{request_id}/suggestions")
+def suggestions(
+    request_id: uuid.UUID,
+    ctx: Staff,
+    db: DB,
+    days: Annotated[int, Query(ge=1, le=31)] = 14,
+    limit: Annotated[int, Query(ge=1, le=20)] = 6,
+) -> list[SuggestionOut]:
+    """Earliest free slots of eligible technicians for the category's default duration.
+
+    One slot per technician and day; honours availability, time off and active assignments.
+    Slots inside the requester's preferred window come first."""
+    req = request_or_404(db, ctx, request_id)
+    cat = db.get_one(ServiceCategory, req.category_id)
+    cal = load_calendar(db, ctx.organization_id)
+    dur = timedelta(minutes=cat.default_duration_minutes)
+    t = now()
+    t0 = t.replace(second=0, microsecond=0) + timedelta(minutes=30 - t.minute % 30)
+    horizon = t0 + timedelta(days=days)
+    out: list[SuggestionOut] = []
+    techs = db.scalars(
+        select(TechnicianProfile).where(
+            TechnicianProfile.organization_id == ctx.organization_id, TechnicianProfile.is_active
+        )
+    )
+    for tech in techs:
+        probe = check_slot(db, cal, tech, cat, t0, t0 + dur, ignore_request=req.id)
+        if {"technician_inactive", "missing_skills"} & set(probe.reasons):
+            continue
+        windows: dict[int, list[TechnicianAvailability]] = {}
+        for w in db.scalars(
+            select(TechnicianAvailability).where(TechnicianAvailability.technician_id == tech.id)
+        ):
+            windows.setdefault(w.weekday, []).append(w)
+        busy = [
+            (a.start_at, a.end_at)
+            for a in db.scalars(
+                select(Assignment).where(
+                    Assignment.technician_id == tech.id,
+                    Assignment.active,
+                    Assignment.end_at > t0,
+                    Assignment.start_at < horizon,
+                    Assignment.request_id != req.id,
+                )
+            )
+        ]
+        busy += [
+            (o.start_at, o.end_at)
+            for o in db.scalars(
+                select(TechnicianTimeOff).where(
+                    TechnicianTimeOff.technician_id == tech.id,
+                    TechnicianTimeOff.end_at > t0,
+                    TechnicianTimeOff.start_at < horizon,
+                )
+            )
+        ]
+        start_day = t0.astimezone(cal.tz).date()
+        for n in range(days):
+            day = start_day + timedelta(days=n)
+            for w in sorted(windows.get(day.weekday(), []), key=lambda x: x.start_time):
+                s = max(datetime.combine(day, w.start_time, cal.tz), t0)
+                end = datetime.combine(day, w.end_time, cal.tz)
+                while s + dur <= end:
+                    clash = next((b for a, b in busy if a < s + dur and s < b), None)
+                    if clash is None:
+                        pref = bool(
+                            req.preferred_start_at
+                            and req.preferred_end_at
+                            and req.preferred_start_at <= s
+                            and s + dur <= req.preferred_end_at
+                        )
+                        out.append(
+                            SuggestionOut(
+                                technician_id=tech.id,
+                                technician_name=probe.name,
+                                start_at=s.astimezone(cal.tz),
+                                end_at=(s + dur).astimezone(cal.tz),
+                                in_preferred_window=pref,
+                            )
+                        )
+                        break
+                    s = max(s + timedelta(minutes=30), clash)
+                else:
+                    continue
+                break
+    out.sort(key=lambda x: (not x.in_preferred_window, x.start_at, x.technician_name))
+    return out[:limit]

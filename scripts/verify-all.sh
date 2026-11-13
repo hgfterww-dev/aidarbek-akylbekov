@@ -8,3 +8,6 @@ uv run ruff format --check .
 uv run ruff check .
 uv run ty check
 uv run pytest -q
+cd ../web
+bun install --frozen-lockfile
+bun run build
