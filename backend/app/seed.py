@@ -96,7 +96,10 @@ class Seeder:
     def put(self, model: Any, key: str, **values: Any) -> uuid.UUID:
         id_ = sid(key)
         res = self.db.execute(
-            insert(model).values(id=id_, **values).on_conflict_do_nothing().returning(model.id)
+            insert(model)
+            .values(id=id_, **values)
+            .on_conflict_do_nothing(index_elements=["id"])
+            .returning(model.id)
         )
         self.inserted += res.first() is not None
         return id_
@@ -105,12 +108,13 @@ class Seeder:
         return datetime.combine(day, time(hour, minute), TZ).astimezone(UTC)
 
     def business_day(self, offset: int) -> date:
-        d, step = self.today, 1 if offset >= 0 else -1
-        left = abs(offset)
-        while left or d.weekday() >= 5:
-            d += timedelta(days=step)
-            if d.weekday() < 5:
-                left -= 1 if left else 0
+        d = self.today
+        while d.weekday() >= 5:
+            d += timedelta(days=1)
+        for _ in range(offset):
+            d += timedelta(days=1)
+            while d.weekday() >= 5:
+                d += timedelta(days=1)
         return d
 
     def slot(self, tech: uuid.UUID, status: RequestStatus) -> tuple[datetime, datetime]:
