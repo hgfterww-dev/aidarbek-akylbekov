@@ -3,10 +3,9 @@
 ## Not implemented yet
 
 - Web (`web/`) and Android (`mobile/`) are empty placeholders. The `web` compose service is behind the `web` profile until the Next.js app exists.
-- Notes/files/notifications API, SSE, reports and audit timeline API.
-- Completion requires a stored COMPLETION image (LIFE-05); until the files upload endpoint exists, `/complete` can only succeed for requests that already have one (seed/tests).
+- Notifications read API, SSE, reports and audit timeline API.
 - Business-hours and holiday management endpoints (the SLA calendar reads the tables; seed fills Mon–Fri 09:00–18:00).
-- Request intake images (REQ-01) — upload endpoint comes with the files module.
+- Intake images are uploaded after the request is created (`POST /requests/{id}/files`, kind INTAKE, max 3), not in the same call.
 - Requester ↔ property authorization: any active property/asset of the organization is accepted for a requester; there is no per-requester property assignment yet.
 - Login rate limiting / lockout (SEC-03); CORS/CSRF configuration.
 
@@ -17,6 +16,8 @@
 - Material usage requires `client_command_id` in the body (the idempotency key); quantities are integer units. Only the assigned technician can record usage, only while IN_PROGRESS.
 - Jobs: `scripts/escalate.sh` and `scripts/generate-maintenance.sh` (or `POST /sla/escalations/run`, `POST /maintenance-plans/generate`) run on demand; there is no built-in periodic scheduler — run them from cron/Task Scheduler if needed. Escalation happens once per request (`escalated_at` + notification `dedupe_key`), even if the request later becomes overdue again after a priority change. Paused, completed and terminal requests are not escalated.
 - Maintenance: occurrences step WEEKLY (+7 days) or MONTHLY (same day, clamped to month end) from `first_date`; generated requests use the plan creator as requester. Plans for retired assets or disabled categories are skipped and reported; `MAX_OCCURRENCES` = 500 per plan.
+- Files: content is verified with Pillow (JPEG/PNG/WebP only, ≤10 MiB, ≤10000 px per side, ≤40 MP); the stored content type comes from the detected format. Files live in the `uploads` volume under `<org>/<id>.<ext>` and are served only via `GET /files/{id}` after the same visibility checks as the request; attachments of INTERNAL notes are hidden from requesters. Every upload needs `client_command_id`; the file id is derived from it, so replays reuse the same file. Request bodies over 11 MiB are rejected with 413 before parsing. EXIF metadata is not stripped.
+- Offline conflict (E2E-05): notes/files may carry `assignment_id`; if that assignment is no longer active the server returns 409 `assignment_changed` with the current assignment so the app can keep the draft and ask the technician.
 - Lifecycle commands accept an optional `Idempotency-Key` header (8–100 chars). Same key + same payload replays the stored response (`Idempotent-Replay: true`); a different payload returns 409 `idempotency_conflict`. Records live in `idempotency_records`, keyed per organization.
 - Ineligible technician/appointment (skills, availability, time off, inactive, duration, past start) returns 422 `technician_not_eligible`/`invalid_appointment`; an overlap alone returns 409 `schedule_conflict` (also enforced by the DB `EXCLUDE` for races).
 - Availability is checked in the organization timezone; an appointment must fit inside one availability interval of a single local day.

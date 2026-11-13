@@ -10,6 +10,8 @@ class Settings(BaseSettings):
     cookie_secure: bool = False
     log_level: str = "INFO"
     upload_dir: str = "uploads"
+    max_upload_bytes: int = 10 * 1024 * 1024
+    max_body_bytes: int = 11 * 1024 * 1024
 
 
 settings = Settings()
