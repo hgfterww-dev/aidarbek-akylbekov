@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     session_cookie_name: str = "fixflow_session"
     cookie_secure: bool = False
     log_level: str = "INFO"
+    upload_dir: str = "uploads"
 
 
 settings = Settings()

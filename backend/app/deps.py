@@ -84,3 +84,5 @@ def member(*roles: Role) -> Callable[[Auth, Session], Ctx]:
 Member = Annotated[Ctx, Depends(member())]
 Staff = Annotated[Ctx, Depends(member(Role.DISPATCHER, Role.ADMIN))]
 Admin = Annotated[Ctx, Depends(member(Role.ADMIN))]
+StockViewer = Annotated[Ctx, Depends(member(Role.ADMIN, Role.DISPATCHER, Role.TECHNICIAN))]
+Creator = Annotated[Ctx, Depends(member(Role.REQUESTER, Role.DISPATCHER, Role.ADMIN))]

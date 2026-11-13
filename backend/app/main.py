@@ -1,7 +1,7 @@
 from fastapi import APIRouter, FastAPI
 
 from app import errors
-from app.api import auth, health, organizations
+from app.api import auth, catalog, health, organizations, requests
 from app.config import settings
 from app.log import RequestIdMiddleware, setup_logging
 
@@ -14,6 +14,6 @@ app.add_middleware(RequestIdMiddleware)
 errors.install(app)
 
 api = APIRouter(prefix="/api/v1")
-for module in (health, auth, organizations):
+for module in (health, auth, organizations, catalog, requests):
     api.include_router(module.router)
 app.include_router(api)

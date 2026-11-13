@@ -5,8 +5,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 
 from app.deps import DB, Admin, Member
-from app.errors import not_found
-from app.models import Organization, OrganizationMembership, Property, Role, User
+from app.models import Organization, OrganizationMembership, Role, User
 
 router = APIRouter(tags=["organizations"])
 
@@ -24,13 +23,6 @@ class StaffOut(BaseModel):
     full_name: str
     role: Role
     is_active: bool
-
-
-class PropertyOut(BaseModel):
-    id: uuid.UUID
-    name: str
-    address: str
-    contact_instructions: str | None
 
 
 @router.get("/organizations/current")
@@ -52,13 +44,3 @@ def list_staff(ctx: Admin, db: DB) -> list[StaffOut]:
         StaffOut(user_id=u.id, email=u.email, full_name=u.full_name, role=m.role, is_active=m.is_active)
         for m, u in rows
     ]
-
-
-@router.get("/properties/{property_id}")
-def get_property(property_id: uuid.UUID, ctx: Member, db: DB) -> PropertyOut:
-    p = db.scalar(
-        select(Property).where(Property.id == property_id, Property.organization_id == ctx.organization_id)
-    )
-    if p is None:
-        raise not_found("Property")
-    return PropertyOut(id=p.id, name=p.name, address=p.address, contact_instructions=p.contact_instructions)

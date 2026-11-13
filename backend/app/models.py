@@ -313,6 +313,7 @@ class ServiceRequest(TenantMixin, Base):
     sla_budget_minutes: Mapped[int] = mapped_column(Integer)
     sla_consumed_minutes: Mapped[int] = mapped_column(Integer, server_default="0")
     sla_due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    sla_at_risk_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     sla_paused_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     escalated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -337,6 +338,8 @@ class ServiceRequest(TenantMixin, Base):
         Index("ix_service_requests_org_created", "organization_id", "created_at"),
         Index("ix_service_requests_org_sla_due", "organization_id", "sla_due_at"),
         Index("ix_service_requests_asset", "asset_id"),
+        Index("ix_service_requests_org_priority_created", "organization_id", "priority", "created_at"),
+        Index("ix_service_requests_org_property", "organization_id", "property_id"),
     )
 
 
