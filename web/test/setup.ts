@@ -7,6 +7,7 @@ GlobalRegistrator.register({ url: "http://localhost:3000/" });
 export const nav = {
   path: "/",
   search: new URLSearchParams(),
+  params: {} as Record<string, string>,
   replace: mock((_url: string) => {}),
   push: mock((_url: string) => {}),
   back: mock(() => {}),
@@ -16,6 +17,7 @@ mock.module("next/navigation", () => ({
   useRouter: () => ({ replace: nav.replace, push: nav.push, back: nav.back, refresh: () => {}, prefetch: () => {} }),
   usePathname: () => nav.path,
   useSearchParams: () => nav.search,
+  useParams: () => nav.params,
 }));
 
 mock.module("next/link", () => ({
@@ -51,6 +53,7 @@ beforeEach(async () => {
   calls.length = 0;
   nav.path = "/";
   nav.search = new URLSearchParams();
+  nav.params = {};
   nav.replace.mockClear();
   nav.push.mockClear();
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
