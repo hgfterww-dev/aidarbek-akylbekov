@@ -5,6 +5,11 @@
 - **Claude Code** (Anthropic, Claude Opus models) in the terminal: read the specification, generated and edited
   code for backend, web and the Flutter app, wrote tests, scripts and documentation drafts, and ran local commands
   (Docker Compose, uv, bun, flutter, adb).
+- Claude Code also scripted the demo-video recording (Playwright driving Chrome, `adb` driving the Android emulator,
+  ffmpeg for the cut and on-screen captions). Everything shown is a real recording of the running system; terminal
+  segments are the real captured output of `docker compose`, `verify-all.sh` and `simulate-concurrency.sh`, re-drawn
+  as a terminal. The narration is recorded by the author. The Android launcher icon was drawn by a script
+  (vector + Pillow), not taken from a stock asset.
 - No other code assistants or generated assets.
 
 ## How the output was verified

@@ -2,6 +2,12 @@
 
 **Demo video:** _TODO: add the YouTube link here before submission_
 
+Demo (3:49, real product behaviour, demo data only):
+0:04 setup · 0:15 web request creation · 0:36 dispatcher assignment with **Suggest slots** (original feature) ·
+0:59 Android technician: offline note, app restart, auto replay, note appears on the web without reload (SSE) ·
+1:57 offline sync conflict · 2:29 completion and live dashboard update · 3:03 `verify-all.sh` + concurrency
+simulation, engineering decision: invariants enforced by PostgreSQL constraints · 3:22 extras.
+
 FixFlow is a multi-organization service platform for building maintenance and equipment repair: requesters submit
 and track requests on the web, dispatchers triage, schedule and monitor SLAs, admins manage the organization, and
 technicians execute jobs in an Android app that keeps working offline. One FastAPI backend with PostgreSQL serves

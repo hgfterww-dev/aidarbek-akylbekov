@@ -56,3 +56,9 @@
 - Done: ASSET-03 requester <-> property access: table `property_access` (migration 0006 backfills access to properties of existing requests), enforced on request creation (422 `property_not_allowed`) and on property/asset reads for requesters; staff manage it via `GET/PUT /properties/{id}/requesters` and the "Requester access" dialog. Seed: every requester gets all but the last property of their org plus the properties of their seeded requests (req2.bfs lacks one).
 - Done: Russian UI on web and Android (dictionaries `web/src/lib/ru.ts`, `mobile/lib/domain/ru.dart`; coverage checked by script: all wrapped strings have translations). Found and fixed on the way: Android `DateFormat(..., 'en')` crashed without English locale data.
 - Next: demo video + README link, submission.
+
+## Final pass (2026-11-14)
+- Fixed: Android sign-out, organization switch and profile refresh threw Riverpod `CircularDependencyError` (AuthNotifier read apiProvider) -> shared `buildApi`, regression test `mobile/test/auth_test.dart`.
+- Android: indigo theme matching the web, dark theme, adaptive "F" launcher icon (replaces the Flutter default).
+- Demo video recorded from a scripted run on a clean database (see docs/VERIFICATION.md); README lists its chapters.
+- Left for the author: upload the video to YouTube and put the URL at the top of README.md; submission branch/PR.

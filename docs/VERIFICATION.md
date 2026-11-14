@@ -45,7 +45,10 @@ Run twice in a row; both passed (each run creates its own requests and inventory
 |---|---|---|
 | Backend | `uv sync --frozen`, `ruff check .`, `ruff format --check .`, `ty check .`, `pytest -q` | All passed; **82 tests passed** (1 deprecation warning from `starlette.testclient`). Tests run against `fixflow_test` via `TEST_DATABASE_URL`. |
 | Web | `bun install --frozen-lockfile`, `bun run lint` (ESLint, next core-web-vitals + TypeScript), `bun run typecheck` (`tsc --noEmit`, strict), `bun run test:ci`, `bun run build` | All passed; **8 tests** in 6 files; production build succeeded. |
-| Mobile | `flutter pub get`, `dart format --set-exit-if-changed lib test`, `flutter analyze`, `flutter test`, `flutter build apk --debug` | All passed; **5 tests passed, 1 skipped** (live backend test, opt-in); APK built at `mobile/build/app/outputs/flutter-apk/app-debug.apk`. |
+| Mobile | `flutter pub get`, `dart format --set-exit-if-changed lib test`, `flutter analyze`, `flutter test`, `flutter build apk --debug` | All passed; **6 tests passed, 1 skipped** (live backend test, opt-in); APK built at `mobile/build/app/outputs/flutter-apk/app-debug.apk`. |
+
+Last full run: 2026-11-14 evening, after the sign-out fix (`mobile/test/auth_test.dart`), exit 0 — backend 82 passed,
+web 8 pass / 0 fail + production build, mobile analyze clean, 6 passed / 1 skipped, APK built.
 
 What the tests cover:
 
@@ -76,6 +79,22 @@ What the tests cover:
 | E2E-05 offline conflict | `FIXFLOW_API=http://localhost:8000 flutter test test/live_backend_test.dart` — queue a note under the current assignment, dispatcher unassigns and re-assigns, replay | Server answers 409 `assignment_changed`; draft kept as conflict, no note published. Same test also replays a note after a dropped response → one note + one file. |
 | Inbox / profile | Emulator screens | Notifications with unread count; availability and skills from `/technicians`. |
 | Web ↔ backend | Manual in Chrome (login, organization switch, queue, assignment with slot suggestions, schedule, maintenance) | Works; see KNOWN_LIMITATIONS for what is not automated. |
+
+## Demo video run (2026-11-14, clean database)
+
+The demo video was recorded from one scripted run against a freshly reset stack (`reset-local.sh --yes`):
+the browser was driven by Playwright in Chrome, the emulator by `adb` (taps, airplane mode, `am force-stop`), and
+both screens were recorded at the same time.
+
+| Step | Observed |
+|---|---|
+| Requester submits an empty form, then a High-priority request with photo | Inline errors; request #55 created, SLA due in 8 business hours. |
+| Dispatcher triage → Assign → Suggest slots | First suggestion is tech1 in the requester's preferred window (⭐); assignment saved, status Scheduled. |
+| Technician: inbox → accept → start → airplane mode → note + camera photo → force-stop → relaunch → airplane off | Actions disabled offline, draft "Pending sync" survives the restart, queue sent automatically ("1 queued note(s) sent"). |
+| Dispatcher's request page left open | The note appeared without a reload (SSE). |
+| Technician offline note on #16, dispatcher unassigns #16, reconnect | Sync conflict `assignment_changed`, draft kept with Retry/Discard, nothing published. |
+| Complete #55 with report + photo, requester closes | Completed → Closed. |
+| Dashboard open while the technician completes #20 | Open requests 26 → 25, completed in range 11 → 12 without a reload. |
 
 ## Remaining failures
 
