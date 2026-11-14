@@ -11,7 +11,9 @@
 
 ## Status
 - Done (code + unit/widget tests): 1-7. APK: `mobile/build/app/outputs/flutter-apk/app-debug.apk`.
-- In progress: manual emulator check against the live backend (E2E-04/05).
+- Verified on emulator (Medium_Phone_API_37, debug APK, live compose backend): login error state, jobs list/detail, airplane mode -> offline banner + disabled actions, note + camera photo queued offline, force-stop + relaunch -> draft still "Pending sync" with photo, airplane off -> auto replay, server has exactly 1 note with 1 attachment. Inbox and profile/availability render live data.
+- `test/live_backend_test.dart` (opt-in, `FIXFLOW_API=http://localhost:8000`): real HTTP replay with a dropped response -> one note + one file; dispatcher unassign/assign -> 409 `assignment_changed` -> draft kept as conflict. Passed.
+- Next: nothing mandatory left; see KNOWN_LIMITATIONS.md (Android section).
 
 ## Decisions
 - Every note goes through the drift queue (also online) so there is one code path; online it is replayed immediately.
@@ -26,5 +28,10 @@
 - Riverpod 3 automatic provider retry disabled (`retry: (_, _) => null`) so errors are shown, not hidden.
 
 ## Contract issues found
+- None blocking; backend/web untouched.
+- Observation: `GET /technicians` returns all technicians (skills + availability) to a technician; the app filters to its own `user_id`.
+- Observation: no technician-readable asset service-history endpoint; job detail shows the request activity timeline as permitted history.
+- Observation: a note that conflicts after its photos were uploaded leaves those NOTE uploads unattached on the server (not visible as notes).
 
 ## Known problems
+- Installing NDK 28.2.13676358 was required for `flutter build apk` (done via sdkmanager).

@@ -2,7 +2,11 @@
 
 ## Not implemented yet
 
-- Android (`mobile/`) is not implemented yet.
+- Android: no SSE live updates; data refreshes on sync (app start, pull-to-refresh, reconnect, after actions). The inbox and availability are online-only (not cached); server photos are viewable online only.
+- Android: only notes (with photos) are queued offline; lifecycle actions, completion (with its photos) and material usage are online-only by design (MOB-08).
+- Android: if a queued note hits a conflict after its photos were uploaded, those uploads stay unattached on the server.
+- Android: UI flows are covered by one widget test plus manual emulator checks; no automated device/integration test. `test/live_backend_test.dart` runs only with `FIXFLOW_API` set.
+- Android: cleartext HTTP is allowed only in debug/profile builds; a release build needs HTTPS.
 - Web: no automated UI/e2e tests yet (checked manually in Chrome: login, organization switch, request queue, assignment with slot suggestions, schedule, maintenance); type-checked by `next build`. No dark mode; UI text is English only.
 - Intake images are uploaded after the request is created (`POST /requests/{id}/files`, kind INTAKE, max 3), not in the same call.
 - Requester ↔ property authorization: any active property/asset of the organization is accepted for a requester; there is no per-requester property assignment yet.
