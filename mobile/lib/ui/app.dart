@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../domain/i18n.dart';
 import 'home_screen.dart';
 import 'login_screen.dart';
 import 'providers.dart';
@@ -16,6 +17,8 @@ class FixFlowApp extends ConsumerWidget {
       if (prev != next) navigatorKey.currentState?.popUntil((r) => r.isFirst);
     });
     final auth = ref.watch(authProvider);
+    final lang = ref.watch(settingsProvider.select((s) => s.lang));
+    appLang = lang;
     final Widget home;
     if (auth.expired) {
       home = const ExpiredScreen();
@@ -27,7 +30,8 @@ class FixFlowApp extends ConsumerWidget {
       home = const LoginScreen();
     }
     return MaterialApp(
-      title: 'FixFlow Technician',
+      key: ValueKey(lang),
+      title: tr('FixFlow Technician'),
       navigatorKey: navigatorKey,
       debugShowCheckedModeBanner: false,
       theme: ThemeData(colorSchemeSeed: const Color(0xFF1F5FAD), useMaterial3: true),

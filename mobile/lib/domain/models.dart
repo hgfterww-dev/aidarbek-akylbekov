@@ -1,6 +1,8 @@
 import 'package:intl/intl.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+import 'i18n.dart';
+
 typedef Json = Map<String, dynamic>;
 
 class Membership {
@@ -109,7 +111,7 @@ String money(int tyiyn, [String currency = 'KGS']) =>
     '${NumberFormat.decimalPattern('en').format(tyiyn ~/ 100)}.${(tyiyn % 100).toString().padLeft(2, '0')} $currency';
 
 String humanize(String s) =>
-    s.replaceAll('_', ' ').toLowerCase().replaceFirstMapped(RegExp('^.'), (m) => m[0]!.toUpperCase());
+    tr(s.replaceAll('_', ' ').toLowerCase().replaceFirstMapped(RegExp('^.'), (m) => m[0]!.toUpperCase()));
 
 DateTime local(DateTime utc, String zone) {
   try {
@@ -119,7 +121,8 @@ DateTime local(DateTime utc, String zone) {
   }
 }
 
-String fmtDateTime(DateTime utc, String zone) => DateFormat('EEE d MMM, HH:mm').format(local(utc, zone));
+String fmtDateTime(DateTime utc, String zone) =>
+    DateFormat('EEE d MMM, HH:mm', appLang == 'ru' ? 'ru' : null).format(local(utc, zone));
 
 String fmtTime(DateTime utc, String zone) => DateFormat('HH:mm').format(local(utc, zone));
 
@@ -127,6 +130,6 @@ String fmtWindow(DateTime start, DateTime end, String zone) => '${fmtDateTime(st
 
 String fmtMinutes(int minutes) {
   final m = minutes.abs();
-  final text = m >= 60 ? '${m ~/ 60} h ${m % 60} min' : '$m min';
+  final text = m >= 60 ? '${m ~/ 60} ${tr('h')} ${m % 60} ${tr('min')}' : '$m ${tr('min')}';
   return minutes < 0 ? '-$text' : text;
 }

@@ -1,4 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../domain/i18n.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../data/api.dart';
@@ -17,26 +20,26 @@ class StateView extends StatelessWidget {
     null => StateView(
       key: key,
       icon: Icons.cloud_off,
-      title: 'You are offline',
+      title: tr('You are offline'),
       message: e.message,
-      action: 'Retry',
+      action: tr('Retry'),
       onAction: onRetry,
     ),
-    401 => StateView(key: key, icon: Icons.lock_clock, title: 'Session expired', message: e.message),
+    401 => StateView(key: key, icon: Icons.lock_clock, title: tr('Session expired'), message: e.message),
     403 => StateView(
       key: key,
       icon: Icons.block,
-      title: 'Permission denied',
+      title: tr('Permission denied'),
       message: '${e.message} (${e.code})',
-      action: 'Retry',
+      action: tr('Retry'),
       onAction: onRetry,
     ),
     _ => StateView(
       key: key,
       icon: Icons.error_outline,
-      title: 'Something went wrong',
+      title: tr('Something went wrong'),
       message: '${e.message} (${e.status} ${e.code})',
-      action: 'Retry',
+      action: tr('Retry'),
       onAction: onRetry,
     ),
   };
@@ -74,10 +77,10 @@ class OfflineBanner extends ConsumerWidget {
       leading: const Icon(Icons.cloud_off),
       content: Text(
         forced
-            ? 'Simulated offline mode (Settings). Showing cached data; notes are queued.'
-            : 'Offline. Showing cached data; notes are queued and sent when the server is reachable.',
+            ? tr('Simulated offline mode (Settings). Showing cached data; notes are queued.')
+            : tr('Offline. Showing cached data; notes are queued and sent when the server is reachable.'),
       ),
-      actions: [TextButton(onPressed: () => ref.read(onlineProvider.notifier).check(), child: const Text('Check'))],
+      actions: [TextButton(onPressed: () => ref.read(onlineProvider.notifier).check(), child: Text(tr('Check')))],
     );
   }
 }
@@ -151,7 +154,7 @@ Future<bool> confirm(BuildContext context, String title, String message, String 
         title: Text(title),
         content: Text(message),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr('Cancel'))),
           FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(action)),
         ],
       ),

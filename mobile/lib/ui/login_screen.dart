@@ -1,4 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../domain/i18n.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../data/api.dart';
@@ -21,7 +24,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   Future<void> _submit() async {
     if (_email.text.trim().isEmpty || _password.text.isEmpty) {
-      setState(() => _error = 'Enter email and password');
+      setState(() => _error = tr('Enter email and password'));
       return;
     }
     setState(() {
@@ -42,10 +45,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final baseUrl = ref.watch(settingsProvider.select((s) => s.baseUrl));
     return Scaffold(
       appBar: AppBar(
-        title: const Text('FixFlow Technician'),
+        title: Text(tr('FixFlow Technician')),
         actions: [
           IconButton(
-            tooltip: 'Settings',
+            tooltip: tr('Settings'),
             icon: const Icon(Icons.settings),
             onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen())),
           ),
@@ -58,11 +61,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Sign in', style: Theme.of(context).textTheme.headlineSmall),
+                Text(tr('Sign in'), style: Theme.of(context).textTheme.headlineSmall),
                 const SizedBox(height: 16),
                 TextField(
                   controller: _email,
-                  decoration: const InputDecoration(labelText: 'Email', border: OutlineInputBorder()),
+                  decoration: InputDecoration(labelText: tr('Email'), border: OutlineInputBorder()),
                   keyboardType: TextInputType.emailAddress,
                   autofillHints: const [AutofillHints.email],
                   textInputAction: TextInputAction.next,
@@ -70,7 +73,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 const SizedBox(height: 12),
                 TextField(
                   controller: _password,
-                  decoration: const InputDecoration(labelText: 'Password', border: OutlineInputBorder()),
+                  decoration: InputDecoration(labelText: tr('Password'), border: OutlineInputBorder()),
                   obscureText: true,
                   autofillHints: const [AutofillHints.password],
                   onSubmitted: (_) => _submit(),
@@ -84,10 +87,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   onPressed: _busy ? null : _submit,
                   child: _busy
                       ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Text('Sign in'),
+                      : Text(tr('Sign in')),
                 ),
                 const SizedBox(height: 16),
-                Text('Server: $baseUrl', textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
+                Text(
+                  tr('Server: {url}', {'url': baseUrl}),
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
               ],
             ),
           ),
@@ -112,20 +119,24 @@ class _OrganizationScreenState extends ConsumerState<OrganizationScreen> {
     final me = ref.watch(authProvider).me!;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Choose organization'),
-        actions: [TextButton(onPressed: () => ref.read(authProvider.notifier).logout(), child: const Text('Sign out'))],
+        title: Text(tr('Choose organization')),
+        actions: [TextButton(onPressed: () => ref.read(authProvider.notifier).logout(), child: Text(tr('Sign out')))],
       ),
       body: me.memberships.isEmpty
-          ? const StateView(
+          ? StateView(
               icon: Icons.domain_disabled,
-              title: 'No active memberships',
-              message: 'Your account has no active organization membership. Contact your administrator.',
+              title: tr('No active memberships'),
+              message: tr('Your account has no active organization membership. Contact your administrator.'),
             )
           : ListView(
               children: [
                 Padding(
                   padding: const EdgeInsets.all(16),
-                  child: Text('Signed in as ${me.fullName}. Data is shown only for the organization you choose.'),
+                  child: Text(
+                    tr('Signed in as {name}. Data is shown only for the organization you choose.', {
+                      'name': me.fullName,
+                    }),
+                  ),
                 ),
                 for (final m in me.memberships)
                   ListTile(
@@ -152,7 +163,7 @@ class _OrganizationScreenState extends ConsumerState<OrganizationScreen> {
   }
 }
 
-String humanRole(String role) => role[0] + role.substring(1).toLowerCase();
+String humanRole(String role) => tr(role[0] + role.substring(1).toLowerCase());
 
 class ExpiredScreen extends ConsumerWidget {
   const ExpiredScreen({super.key});
@@ -161,18 +172,20 @@ class ExpiredScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final auth = ref.watch(authProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Session expired')),
+      appBar: AppBar(title: Text(tr('Session expired'))),
       body: FutureBuilder(
         future: ref.read(dbProvider).queueCount(),
         builder: (context, snap) => StateView(
           icon: Icons.lock_clock,
-          title: 'Your session has expired',
+          title: tr('Your session has expired'),
           message: [
-            auth.message ?? 'Sign in again to continue.',
+            auth.message ?? tr('Sign in again to continue.'),
             if ((snap.data ?? 0) > 0)
-              '${snap.data} queued draft(s) are kept on this device and will be sent after you sign in again.',
+              tr('{n} queued draft(s) are kept on this device and will be sent after you sign in again.', {
+                'n': snap.data,
+              }),
           ].join('\n\n'),
-          action: 'Sign in again',
+          action: tr('Sign in again'),
           onAction: () => ref.read(authProvider.notifier).logout(),
         ),
       ),

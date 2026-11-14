@@ -4,12 +4,14 @@ import 'dart:io';
 import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:fixflow_mobile/data/db.dart';
+import 'package:fixflow_mobile/domain/i18n.dart';
 import 'package:fixflow_mobile/domain/models.dart';
 import 'package:fixflow_mobile/ui/job_screen.dart';
 import 'package:fixflow_mobile/ui/providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 
 class OfflineForTest extends OnlineNotifier {
@@ -152,7 +154,7 @@ void main() {
     expect(find.text('School No. 61'), findsOneWidget);
     expect(find.text('BOIL-01 · Main boiler'), findsOneWidget);
     expect(find.text('Plumbing'), findsOneWidget);
-    expect(find.text('HIGH'), findsOneWidget);
+    expect(find.text('High'), findsOneWidget);
     expect(find.text('Mon 16 Nov, 10:00 - 11:30'), findsOneWidget, reason: 'appointment in the organization time zone');
     expect(find.text('SLA At risk'), findsOneWidget);
     expect(find.textContaining('disabled offline'), findsOneWidget);
@@ -174,6 +176,46 @@ void main() {
     expect(find.text('2026-12-01 · Boiler inspection'), findsOneWidget);
     expect(find.textContaining('Replaced pressure valve'), findsOneWidget);
     expect(find.textContaining('Materials: 25.00 KGS'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+    await tester.runAsync(db.close);
+  });
+
+  testWidgets('job detail is shown in Russian when the language is switched', (tester) async {
+    await initializeDateFormatting('ru');
+    appLang = 'ru';
+    addTearDown(() => appLang = 'en');
+    final db = AppDb(NativeDatabase.memory());
+    await db.upsertJob(
+      CachedJobsCompanion.insert(
+        orgId: 'org-a',
+        id: 'req-1',
+        json: jsonEncode(job),
+        syncedAt: DateTime.utc(2026, 11, 14, 6),
+      ),
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        retry: (_, _) => null,
+        overrides: [
+          dbProvider.overrideWithValue(db),
+          filesDirProvider.overrideWithValue(Directory.systemTemp),
+          bootProvider.overrideWithValue(Boot(const AppSettings(lang: 'ru'), AuthState(token: 't', me: me))),
+          onlineProvider.overrideWith(OfflineForTest.new),
+        ],
+        child: const MaterialApp(home: JobScreen('req-1')),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Задание №11'), findsOneWidget);
+    expect(find.text('Назначена'), findsWidgets, reason: 'status labels');
+    expect(find.text('Принять'), findsOneWidget);
+    expect(find.text('Отказаться'), findsOneWidget);
+    expect(find.textContaining('недоступна офлайн'), findsOneWidget);
+    expect(find.text('пн 16 нояб., 10:00 - 11:30'), findsOneWidget, reason: 'dates use the Russian locale');
+    expect(find.text('Accept'), findsNothing);
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));

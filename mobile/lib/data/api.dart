@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 
+import '../domain/i18n.dart';
 import '../domain/models.dart' show Json;
 
 export '../domain/models.dart' show Json;
@@ -63,17 +64,21 @@ class Api {
     } on DioException catch (e) {
       final res = e.response;
       if (res == null) {
-        throw ApiException(null, 'network_error', 'Server is unreachable. Check the connection and the API URL.');
+        throw ApiException(null, 'network_error', tr('Server is unreachable. Check the connection and the API URL.'));
       }
       final body = res.data;
       final err = body is Map && body['code'] is String
           ? ApiException(
               res.statusCode,
               body['code'] as String,
-              '${body['message'] ?? 'Request failed'}',
+              tr('${body['message'] ?? 'Request failed'}'),
               body['details'],
             )
-          : ApiException(res.statusCode, 'http_${res.statusCode}', 'Request failed with HTTP ${res.statusCode}');
+          : ApiException(
+              res.statusCode,
+              'http_${res.statusCode}',
+              tr('Request failed with HTTP {status}', {'status': res.statusCode}),
+            );
       if (err.isExpired) onUnauthorized?.call(err);
       throw err;
     }
@@ -181,7 +186,7 @@ class Api {
       );
       return Uint8List.fromList(res.data ?? const []);
     } on DioException {
-      throw ApiException(null, 'file_unavailable', 'Image could not be loaded');
+      throw ApiException(null, 'file_unavailable', tr('Image could not be loaded'));
     }
   }
 }

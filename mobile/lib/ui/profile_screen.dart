@@ -1,4 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../domain/i18n.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../data/api.dart';
@@ -19,35 +22,36 @@ class ProfileScreen extends ConsumerWidget {
     final tech = ref.watch(myTechnicianProvider);
     final queue = ref.watch(queueProvider).value ?? const [];
     return Scaffold(
-      appBar: AppBar(title: const Text('Profile')),
+      appBar: AppBar(title: Text(tr('Profile'))),
       body: ListView(
         children: [
           const OfflineBanner(),
-          Section('Account', [
-            Field('Name', me.fullName),
-            Field('Email', me.email),
-            Field('Organization', me.current?.orgName ?? '-'),
-            Field('Role', me.currentRole == null ? '-' : humanRole(me.currentRole!)),
-            Field('Time zone', me.timezone),
+          Section(tr('Account'), [
+            Field(tr('Name'), me.fullName),
+            Field(tr('Email'), me.email),
+            Field(tr('Organization'), me.current?.orgName ?? '-'),
+            Field(tr('Role'), me.currentRole == null ? '-' : humanRole(me.currentRole!)),
+            Field(tr('Time zone'), me.timezone),
           ]),
-          Section('My availability', [
+          Section(tr('My availability'), [
             tech.when(
               loading: () => const LinearProgressIndicator(),
-              error: (e, _) => Text(e is ApiException ? 'Availability is shown online only: ${e.message}' : '$e'),
+              error: (e, _) =>
+                  Text(e is ApiException ? tr('Availability is shown online only: {msg}', {'msg': e.message}) : '$e'),
               data: (t) {
-                if (t == null) return const Text('No technician profile in this organization');
+                if (t == null) return Text(tr('No technician profile in this organization'));
                 final slots = (t['availability'] as List).cast<Json>();
                 final skills = (t['skills'] as List).cast<String>();
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Field('Status', t['is_active'] == true ? 'Active' : 'Inactive'),
-                    Field('Skills', skills.isEmpty ? 'None' : skills.join(', ')),
+                    Field(tr('Status'), t['is_active'] == true ? tr('Active') : tr('Inactive')),
+                    Field(tr('Skills'), skills.isEmpty ? tr('None') : skills.join(', ')),
                     const SizedBox(height: 4),
-                    if (slots.isEmpty) const Text('No weekly availability set'),
+                    if (slots.isEmpty) Text(tr('No weekly availability set')),
                     for (final s in slots)
                       Field(
-                        weekdays[(s['weekday'] as int) % 7],
+                        tr(weekdays[(s['weekday'] as int) % 7]),
                         '${(s['start_time'] as String).substring(0, 5)} - ${(s['end_time'] as String).substring(0, 5)} (${me.timezone})',
                       ),
                   ],
@@ -58,26 +62,29 @@ class ProfileScreen extends ConsumerWidget {
           if (me.memberships.length > 1)
             ListTile(
               leading: const Icon(Icons.swap_horiz),
-              title: const Text('Switch organization'),
-              subtitle: Text('${me.memberships.length} memberships'),
+              title: Text(tr('Switch organization')),
+              subtitle: Text(tr('{n} memberships', {'n': me.memberships.length})),
               onTap: () => _switch(context, ref, me),
             ),
           ListTile(
             leading: const Icon(Icons.settings),
-            title: const Text('Settings'),
+            title: Text(tr('Settings')),
             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen())),
           ),
           ListTile(
             leading: const Icon(Icons.logout),
-            title: const Text('Sign out'),
+            title: Text(tr('Sign out')),
             onTap: () async {
               final ok = await confirm(
                 context,
-                'Sign out?',
+                tr('Sign out?'),
                 queue.isEmpty
-                    ? 'Cached jobs will be removed from this device.'
-                    : '${queue.length} unsent draft(s) stay on this device and are sent after you sign in again. Cached jobs will be removed.',
-                'Sign out',
+                    ? tr('Cached jobs will be removed from this device.')
+                    : tr(
+                        '{n} unsent draft(s) stay on this device and are sent after you sign in again. Cached jobs will be removed.',
+                        {'n': queue.length},
+                      ),
+                tr('Sign out'),
               );
               if (ok) await ref.read(authProvider.notifier).logout();
             },
@@ -91,7 +98,7 @@ class ProfileScreen extends ConsumerWidget {
     final id = await showDialog<String>(
       context: context,
       builder: (c) => SimpleDialog(
-        title: const Text('Switch organization'),
+        title: Text(tr('Switch organization')),
         children: [
           for (final m in me.memberships)
             SimpleDialogOption(

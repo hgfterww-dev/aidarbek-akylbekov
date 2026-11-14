@@ -54,4 +54,5 @@
 - Fixed: REQ-03 web had no way to link duplicates -> "Link duplicate" action for staff (by request number, optional reason).
 - Fixed: SEED-06 had no concurrency simulation -> `scripts/simulate-concurrency.sh`.
 - Done: ASSET-03 requester <-> property access: table `property_access` (migration 0006 backfills access to properties of existing requests), enforced on request creation (422 `property_not_allowed`) and on property/asset reads for requesters; staff manage it via `GET/PUT /properties/{id}/requesters` and the "Requester access" dialog. Seed: every requester gets all but the last property of their org plus the properties of their seeded requests (req2.bfs lacks one).
-- Next: Russian UI (optional per DOC-07), then demo video.
+- Done: Russian UI on web and Android (dictionaries `web/src/lib/ru.ts`, `mobile/lib/domain/ru.dart`; coverage checked by script: all wrapped strings have translations). Found and fixed on the way: Android `DateFormat(..., 'en')` crashed without English locale data.
+- Next: demo video + README link, submission.

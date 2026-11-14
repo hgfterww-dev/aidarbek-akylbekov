@@ -1,4 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../domain/i18n.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../data/api.dart';
@@ -17,10 +20,10 @@ class InboxScreen extends ConsumerWidget {
     final unread = (data.value?['unread_count'] as int?) ?? 0;
     return Scaffold(
       appBar: AppBar(
-        title: Text(unread > 0 ? 'Inbox ($unread unread)' : 'Inbox'),
+        title: Text(unread > 0 ? tr('Inbox ({n} unread)', {'n': unread}) : tr('Inbox')),
         actions: [
           IconButton(
-            tooltip: 'Mark all as read',
+            tooltip: tr('Mark all as read'),
             icon: const Icon(Icons.done_all),
             onPressed: unread == 0
                 ? null
@@ -47,10 +50,10 @@ class InboxScreen extends ConsumerWidget {
               data: (page) {
                 final items = (page['items'] as List).cast<Json>();
                 if (items.isEmpty) {
-                  return const StateView(
+                  return StateView(
                     icon: Icons.notifications_none,
-                    title: 'No notifications',
-                    message: 'New assignments and changes to your jobs appear here.',
+                    title: tr('No notifications'),
+                    message: tr('New assignments and changes to your jobs appear here.'),
                   );
                 }
                 return RefreshIndicator(

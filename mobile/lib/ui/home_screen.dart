@@ -1,4 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../domain/i18n.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../data/db.dart';
@@ -39,14 +42,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final conflicts = queue.where((q) => q.status != QueueStatus.pending).length;
     if (me.currentRole != 'TECHNICIAN') {
       return Scaffold(
-        appBar: AppBar(title: Text(me.current?.orgName ?? 'FixFlow')),
+        appBar: AppBar(title: Text(me.current?.orgName ?? tr('FixFlow'))),
         body: StateView(
           icon: Icons.block,
-          title: 'Permission denied',
-          message:
-              'This app is for technicians. Your role in ${me.current?.orgName} is '
-              '${me.currentRole}. Use the web app, or switch to an organization where you are a technician.',
-          action: 'Open profile',
+          title: tr('Permission denied'),
+          message: tr(
+            'This app is for technicians. Your role in {org} is {role}. Use the web app, or switch to an organization where you are a technician.',
+            {'org': me.current?.orgName, 'role': me.currentRole},
+          ),
+          action: tr('Open profile'),
           onAction: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen())),
         ),
       );
@@ -58,8 +62,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         selectedIndex: _tab,
         onDestinationSelected: (i) => setState(() => _tab = i),
         destinations: [
-          const NavigationDestination(icon: Icon(Icons.assignment_outlined), label: 'Jobs'),
-          const NavigationDestination(icon: Icon(Icons.notifications_outlined), label: 'Inbox'),
+          NavigationDestination(icon: Icon(Icons.assignment_outlined), label: tr('Jobs')),
+          NavigationDestination(icon: Icon(Icons.notifications_outlined), label: tr('Inbox')),
           NavigationDestination(
             icon: Badge(
               isLabelVisible: queue.isNotEmpty,
@@ -67,9 +71,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               backgroundColor: conflicts > 0 ? Colors.red : Colors.orange,
               child: const Icon(Icons.sync),
             ),
-            label: 'Sync',
+            label: tr('Sync'),
           ),
-          const NavigationDestination(icon: Icon(Icons.person_outline), label: 'Profile'),
+          NavigationDestination(icon: Icon(Icons.person_outline), label: tr('Profile')),
         ],
       ),
     );
@@ -101,9 +105,9 @@ class JobsTab extends ConsumerWidget {
     } else if (rows.isEmpty) {
       body = StateView(
         icon: Icons.inbox_outlined,
-        title: 'No assigned jobs',
-        message: 'New assignments from your dispatcher will appear here.',
-        action: 'Refresh',
+        title: tr('No assigned jobs'),
+        message: tr('New assignments from your dispatcher will appear here.'),
+        action: tr('Refresh'),
         onAction: () => ref.read(syncProvider.notifier).syncNow(),
       );
     } else {
@@ -115,21 +119,27 @@ class JobsTab extends ConsumerWidget {
               ListTile(
                 tileColor: Theme.of(context).colorScheme.errorContainer,
                 leading: Icon(err.status == 403 ? Icons.block : Icons.error_outline),
-                title: Text(err.status == 403 ? 'Permission denied' : 'Sync failed'),
-                subtitle: Text('${err.message} (${err.status} ${err.code}). Showing cached data.'),
+                title: Text(err.status == 403 ? tr('Permission denied') : tr('Sync failed')),
+                subtitle: Text(
+                  tr('{msg} ({status} {code}). Showing cached data.', {
+                    'msg': err.message,
+                    'status': err.status,
+                    'code': err.code,
+                  }),
+                ),
               ),
             if (syncedAt != null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                 child: Text(
-                  'Last synced ${fmtDateTime(syncedAt, me.timezone)}',
+                  tr('Last synced {time}', {'time': fmtDateTime(syncedAt, me.timezone)}),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ),
-            _header(context, 'Active (${active.length})'),
-            if (active.isEmpty) const ListTile(title: Text('No active jobs right now')),
+            _header(context, tr('Active ({n})', {'n': active.length})),
+            if (active.isEmpty) ListTile(title: Text(tr('No active jobs right now'))),
             for (final r in active) JobTile(r.$1, timezone: me.timezone),
-            if (done.isNotEmpty) _header(context, 'Recent history (${done.length})'),
+            if (done.isNotEmpty) _header(context, tr('Recent history ({n})', {'n': done.length})),
             for (final r in done) JobTile(r.$1, timezone: me.timezone),
           ],
         ),
@@ -137,7 +147,7 @@ class JobsTab extends ConsumerWidget {
     }
     return Scaffold(
       appBar: AppBar(
-        title: Text('My jobs · ${me.current?.orgName ?? ''}'),
+        title: Text(tr('My jobs · {org}', {'org': me.current?.orgName ?? ''})),
         actions: [
           sync.syncing
               ? const Padding(
@@ -145,7 +155,7 @@ class JobsTab extends ConsumerWidget {
                   child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
                 )
               : IconButton(
-                  tooltip: 'Sync now',
+                  tooltip: tr('Sync now'),
                   icon: const Icon(Icons.refresh),
                   onPressed: () => ref.read(syncProvider.notifier).syncNow(),
                 ),
@@ -195,7 +205,7 @@ class JobTile extends StatelessWidget {
                 runSpacing: 4,
                 children: [
                   Pill(humanize(job.status)),
-                  Pill(job.priority, color: priorityColor(job.priority)),
+                  Pill(humanize(job.priority), color: priorityColor(job.priority)),
                   Pill('SLA ${humanize(sla.state)}', color: slaColor(sla.state), icon: slaIcon(sla.state)),
                   Pill(job.category, color: Colors.blueGrey),
                 ],

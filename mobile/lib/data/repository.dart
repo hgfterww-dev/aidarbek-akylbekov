@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
 
+import '../domain/i18n.dart';
 import 'api.dart';
 import 'db.dart';
 
@@ -180,7 +181,7 @@ class QueueRepository {
         if (fileId == null) {
           final file = File(photo.path);
           if (!await file.exists()) {
-            throw ApiException(422, 'local_file_missing', 'A queued photo is missing on this device');
+            throw ApiException(422, 'local_file_missing', tr('A queued photo is missing on this device'));
           }
           final res = await api.uploadFile(
             note.requestId,
@@ -224,15 +225,16 @@ String conflictReason(ApiException e) {
   if (e.code == 'assignment_changed') {
     final st = e.details is Map ? (e.details as Map)['assignment_status'] : null;
     return switch (st) {
-      'COMPLETED' => 'The job was completed after this note was written. It was not published.',
-      'DECLINED' => 'You declined this job after this note was written. It was not published.',
-      _ =>
+      'COMPLETED' => tr('The job was completed after this note was written. It was not published.'),
+      'DECLINED' => tr('You declined this job after this note was written. It was not published.'),
+      _ => tr(
         'The job was reassigned or unassigned after this note was written. It was not published to the new assignment.',
+      ),
     };
   }
-  if (e.status == 404) return 'The job is no longer visible to you (reassigned, removed or another organization).';
-  if (e.status == 403) return 'You no longer have permission to add notes to this job (${e.code}).';
-  if (e.code == 'invalid_state') return 'The job is closed or canceled: ${e.message}';
-  if (e.code == 'idempotency_conflict') return 'The server already has a different command with this ID.';
+  if (e.status == 404) return tr('The job is no longer visible to you (reassigned, removed or another organization).');
+  if (e.status == 403) return tr('You no longer have permission to add notes to this job ({code}).', {'code': e.code});
+  if (e.code == 'invalid_state') return tr('The job is closed or canceled: {msg}', {'msg': e.message});
+  if (e.code == 'idempotency_conflict') return tr('The server already has a different command with this ID.');
   return '${e.message} (${e.code})';
 }

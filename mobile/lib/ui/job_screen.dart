@@ -1,4 +1,7 @@
 import 'dart:io';
+
+import '../domain/i18n.dart';
+
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -64,18 +67,18 @@ class _JobScreenState extends ConsumerState<JobScreen> {
       return;
     }
     if (const {'decline', 'block', 'unblock'}.contains(action)) {
-      final reason = await askReason(context, actionLabels[action]!, switch (action) {
-        'decline' => 'Why are you declining this job?',
-        'block' => 'What is blocking the work?',
-        _ => 'How was the blocker resolved?',
+      final reason = await askReason(context, tr(actionLabels[action]!), switch (action) {
+        'decline' => tr('Why are you declining this job?'),
+        'block' => tr('What is blocking the work?'),
+        _ => tr('How was the blocker resolved?'),
       });
       if (reason == null) return;
       body = {'reason': reason};
     } else if (!await confirm(
       context,
-      '${actionLabels[action]}?',
-      'Job #${job.number}: ${job.title}',
-      actionLabels[action]!,
+      '${tr(actionLabels[action]!)}?',
+      tr('Job #{n}: {title}', {'n': job.number, 'title': job.title}),
+      tr(actionLabels[action]!),
     )) {
       return;
     }
@@ -83,7 +86,15 @@ class _JobScreenState extends ConsumerState<JobScreen> {
     try {
       final detail = await ref.read(apiProvider).action(job.id, action, body: body, idempotencyKey: uuid.v4());
       await ref.read(jobsRepoProvider).store(_org, detail);
-      if (mounted) showInfo(context, '${actionLabels[action]}: job is now ${humanize(detail['status'] as String)}');
+      if (mounted) {
+        showInfo(
+          context,
+          tr('{action}: job is now {status}', {
+            'action': tr(actionLabels[action]!),
+            'status': humanize(detail['status'] as String),
+          }),
+        );
+      }
       await _refresh();
     } on ApiException catch (e) {
       if (e.isNetwork) ref.read(onlineProvider.notifier).networkFailed();
@@ -111,16 +122,16 @@ class _JobScreenState extends ConsumerState<JobScreen> {
     } else if (v == null) {
       body = _error != null
           ? (_error!.status == 404
-                ? const StateView(
+                ? StateView(
                     icon: Icons.search_off,
-                    title: 'Job not available',
-                    message: 'This job is no longer assigned to you or does not exist.',
+                    title: tr('Job not available'),
+                    message: tr('This job is no longer assigned to you or does not exist.'),
                   )
                 : StateView.error(_error!, onRetry: _refresh))
-          : const StateView(
+          : StateView(
               icon: Icons.cloud_off,
-              title: 'Not cached',
-              message: 'Open this job while online to make it available offline.',
+              title: tr('Not cached'),
+              message: tr('Open this job while online to make it available offline.'),
             );
     } else {
       final job = v.job;
@@ -139,14 +150,19 @@ class _JobScreenState extends ConsumerState<JobScreen> {
                 leading: const Icon(Icons.error_outline),
                 title: Text(
                   _error!.status == 404
-                      ? 'No longer assigned to you'
+                      ? tr('No longer assigned to you')
                       : _error!.status == 403
-                      ? 'Permission denied'
+                      ? tr('Permission denied')
                       : _error!.isNetwork
-                      ? 'Offline'
-                      : 'Could not refresh',
+                      ? tr('Offline')
+                      : tr('Could not refresh'),
                 ),
-                subtitle: Text('${_error!.message}. Showing data cached ${fmtDateTime(v.syncedAt, tz)}.'),
+                subtitle: Text(
+                  tr('{msg}. Showing data cached {time}.', {
+                    'msg': _error!.message,
+                    'time': fmtDateTime(v.syncedAt, tz),
+                  }),
+                ),
               ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
@@ -160,25 +176,26 @@ class _JobScreenState extends ConsumerState<JobScreen> {
                     runSpacing: 4,
                     children: [
                       Pill(humanize(job.status)),
-                      Pill(job.priority, color: priorityColor(job.priority)),
+                      Pill(humanize(job.priority), color: priorityColor(job.priority)),
                       Pill('SLA ${humanize(sla.state)}', color: slaColor(sla.state), icon: slaIcon(sla.state)),
                     ],
                   ),
                 ],
               ),
             ),
-            Section('Actions', [
+            Section(tr('Actions'), [
               if (!job.isDetail)
-                const Text('Open this job while online to load the available actions.')
+                Text(tr('Open this job while online to load the available actions.'))
               else if (actions.isEmpty)
-                const Text('No technician actions are available in the current status.')
+                Text(tr('No technician actions are available in the current status.'))
               else ...[
                 if (!online)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
                     child: Text(
-                      'Status changes need a connection to the server and are disabled offline. '
-                      'Notes and photos can still be queued.',
+                      tr(
+                        'Status changes need a connection to the server and are disabled offline. Notes and photos can still be queued.',
+                      ),
                       style: TextStyle(color: Theme.of(context).colorScheme.error),
                     ),
                   ),
@@ -191,7 +208,7 @@ class _JobScreenState extends ConsumerState<JobScreen> {
                         onPressed: online && _busyAction == null ? () => _act(job, act) : null,
                         child: _busyAction == act
                             ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                            : Text(actionLabels[act]!),
+                            : Text(tr(actionLabels[act]!)),
                       ),
                   ],
                 ),
@@ -200,52 +217,54 @@ class _JobScreenState extends ConsumerState<JobScreen> {
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: Text(
-                    'Work can start after the customer approves the estimate (now ${humanize(job.estimateStatus!)}).',
+                    tr('Work can start after the customer approves the estimate (now {status}).', {
+                      'status': humanize(job.estimateStatus!),
+                    }),
                   ),
                 ),
             ]),
-            Section('Visit', [
-              Field('Appointment', a == null ? 'Not scheduled' : fmtWindow(a.startAt, a.endAt, tz)),
-              if (a != null) Field('Duration', fmtMinutes(a.endAt.difference(a.startAt).inMinutes)),
+            Section(tr('Visit'), [
+              Field(tr('Appointment'), a == null ? tr('Not scheduled') : fmtWindow(a.startAt, a.endAt, tz)),
+              if (a != null) Field(tr('Duration'), fmtMinutes(a.endAt.difference(a.startAt).inMinutes)),
               if (job.preferredStart != null && job.preferredEnd != null)
-                Field('Preferred', fmtWindow(job.preferredStart!, job.preferredEnd!, tz)),
-              if (a != null) Field('Assignment', humanize(a.status)),
+                Field(tr('Preferred'), fmtWindow(job.preferredStart!, job.preferredEnd!, tz)),
+              if (a != null) Field(tr('Assignment'), humanize(a.status)),
             ]),
-            Section('Location and equipment', [
-              Field('Property', job.property),
-              Field('Address', job.address),
-              Field('Asset', job.asset ?? 'None'),
-              Field('Category', job.category),
-              if (job.requester != null) Field('Customer', job.requester!),
+            Section(tr('Location and equipment'), [
+              Field(tr('Property'), job.property),
+              Field(tr('Address'), job.address),
+              Field(tr('Asset'), job.asset ?? tr('None')),
+              Field(tr('Category'), job.category),
+              if (job.requester != null) Field(tr('Customer'), job.requester!),
             ]),
-            if (job.description != null) Section('Description', [Text(job.description!)]),
-            Section('Estimate and SLA', [
-              Field('Estimate', job.estimateStatus == null ? 'No estimate' : humanize(job.estimateStatus!)),
-              if (job.estimateTotal != null) Field('Estimated total', money(job.estimateTotal!, job.currency)),
-              Field('SLA state', humanize(sla.state) + (sla.paused ? ' (paused)' : '')),
-              Field('Due', sla.dueAt == null ? 'Paused' : fmtDateTime(sla.dueAt!, tz)),
+            if (job.description != null) Section(tr('Description'), [Text(job.description!)]),
+            Section(tr('Estimate and SLA'), [
+              Field(tr('Estimate'), job.estimateStatus == null ? tr('No estimate') : humanize(job.estimateStatus!)),
+              if (job.estimateTotal != null) Field(tr('Estimated total'), money(job.estimateTotal!, job.currency)),
+              Field(tr('SLA state'), humanize(sla.state) + (sla.paused ? ' (paused)' : '')),
+              Field(tr('Due'), sla.dueAt == null ? tr('Paused') : fmtDateTime(sla.dueAt!, tz)),
               Field(
-                sla.state == 'OVERDUE' ? 'Overdue' : 'Remaining',
-                '${fmtMinutes(sla.remainingMinutes)} business time',
+                sla.state == 'OVERDUE' ? tr('Overdue') : tr('Remaining'),
+                tr('{time} business time', {'time': fmtMinutes(sla.remainingMinutes)}),
               ),
             ]),
-            Section('Notes', [
+            Section(tr('Notes'), [
               for (final q in queue) QueuedNoteTile(q),
               for (final n in v.list('notes').reversed) _NoteTile(n, tz),
-              if (queue.isEmpty && v.list('notes').isEmpty) const Text('No notes yet'),
+              if (queue.isEmpty && v.list('notes').isEmpty) Text(tr('No notes yet')),
             ]),
-            Section('Materials used', [
+            Section(tr('Materials used'), [
               for (final m in v.list('materials'))
                 Field(
                   '${m['quantity']} ${m['unit']}',
                   '${m['item_name']} (${m['item_code']}) · ${money(m['total'] as int)}',
                 ),
-              if (v.list('materials').isEmpty) const Text('No materials recorded'),
+              if (v.list('materials').isEmpty) Text(tr('No materials recorded')),
               if (job.status == 'IN_PROGRESS' && job.allowedActions.contains('complete')) ...[
                 const SizedBox(height: 8),
                 OutlinedButton.icon(
                   icon: const Icon(Icons.inventory_2_outlined),
-                  label: const Text('Record material'),
+                  label: Text(tr('Record material')),
                   onPressed: online
                       ? () async {
                           await Navigator.push(context, MaterialPageRoute(builder: (_) => MaterialScreen(job)));
@@ -253,24 +272,24 @@ class _JobScreenState extends ConsumerState<JobScreen> {
                         }
                       : null,
                 ),
-                if (!online) const Text('Recording materials changes stock and needs a connection.'),
+                if (!online) Text(tr('Recording materials changes stock and needs a connection.')),
               ],
             ]),
             if (v.extras['asset_history'] is Map) _assetHistory(v.extras['asset_history'] as Json, tz),
-            Section('History', [
+            Section(tr('History'), [
               for (final e in v.list('activity').reversed.take(30))
                 Field(
                   fmtDateTime(DateTime.parse(e['at'] as String), tz),
                   '${humanize((e['action'] as String).replaceAll('.', ' '))}${e['actor_name'] != null ? ' · ${e['actor_name']}' : ''}',
                 ),
-              if (v.list('activity').isEmpty) const Text('No history available offline'),
+              if (v.list('activity').isEmpty) Text(tr('No history available offline')),
             ]),
           ],
         ),
       );
       return Scaffold(
         appBar: AppBar(
-          title: Text('Job #${job.number}'),
+          title: Text(tr('Job #{n}', {'n': job.number})),
           actions: [
             if (_loading)
               const Padding(
@@ -282,7 +301,7 @@ class _JobScreenState extends ConsumerState<JobScreen> {
         floatingActionButton: canNote
             ? FloatingActionButton.extended(
                 icon: const Icon(Icons.note_add_outlined),
-                label: const Text('Add note'),
+                label: Text(tr('Add note')),
                 onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => NoteScreen(job))),
               )
             : null,
@@ -295,7 +314,7 @@ class _JobScreenState extends ConsumerState<JobScreen> {
       );
     }
     return Scaffold(
-      appBar: AppBar(title: const Text('Job')),
+      appBar: AppBar(title: Text(tr('Job'))),
       body: Column(
         children: [
           const OfflineBanner(),
@@ -310,17 +329,20 @@ Widget _assetHistory(Json h, String tz) {
   final entries = ((h['history'] as List?) ?? const []).cast<Json>();
   final next = h['next_maintenance'] as Json?;
   final open = ((h['open_requests'] as List?) ?? const []).length;
-  return Section('Asset service history', [
-    Field('Open work', '$open request(s)'),
-    Field('Next maintenance', next == null ? 'None scheduled' : '${next['occurrence_date']} · ${next['title']}'),
-    if (entries.isEmpty) const Text('No completed service yet'),
+  return Section(tr('Asset service history'), [
+    Field(tr('Open work'), tr('{n} request(s)', {'n': open})),
+    Field(
+      tr('Next maintenance'),
+      next == null ? tr('None scheduled') : '${next['occurrence_date']} · ${next['title']}',
+    ),
+    if (entries.isEmpty) Text(tr('No completed service yet')),
     for (final e in entries.take(5))
       Field(
         fmtDateTime(DateTime.parse(e['serviced_at'] as String), tz),
         [
-          '#${e['number']} · ${e['technician_name'] ?? 'Unknown'}',
+          '#${e['number']} · ${e['technician_name'] ?? tr('Unknown')}',
           '${e['outcome']}',
-          if ((e['materials'] as List).isNotEmpty) 'Materials: ${money(e['materials_total'] as int)}',
+          if ((e['materials'] as List).isNotEmpty) tr('Materials: {sum}', {'sum': money(e['materials_total'] as int)}),
         ].join('\n'),
       ),
   ]);
@@ -348,7 +370,7 @@ class _NoteTile extends StatelessWidget {
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ),
-              Pill(n['visibility'] == 'INTERNAL' ? 'Internal' : 'Public', color: Colors.blueGrey),
+              Pill(n['visibility'] == 'INTERNAL' ? tr('Internal') : tr('Public'), color: Colors.blueGrey),
             ],
           ),
           const SizedBox(height: 2),
@@ -385,8 +407,10 @@ class RemoteImage extends ConsumerWidget {
           child: Image.memory(b, fit: BoxFit.cover, semanticLabel: label),
         ),
         loading: () => const Center(child: CircularProgressIndicator(strokeWidth: 2)),
-        error: (_, _) =>
-            Tooltip(message: '$label (available online)', child: const Icon(Icons.image_not_supported_outlined)),
+        error: (_, _) => Tooltip(
+          message: tr('{name} (available online)', {'name': label}),
+          child: const Icon(Icons.image_not_supported_outlined),
+        ),
       ),
     );
   }
@@ -404,11 +428,11 @@ Future<String?> askReason(BuildContext context, String title, String hint) {
           autofocus: true,
           maxLines: 3,
           maxLength: 1000,
-          decoration: InputDecoration(labelText: hint, helperText: 'At least 3 characters'),
+          decoration: InputDecoration(labelText: hint, helperText: tr('At least 3 characters')),
           onChanged: (_) => set(() {}),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Cancel'))),
           FilledButton(
             onPressed: c.text.trim().length >= 3 ? () => Navigator.pop(ctx, c.text.trim()) : null,
             child: Text(title),
@@ -442,7 +466,7 @@ class _CompleteScreenState extends ConsumerState<CompleteScreen> {
         : await picker.pickMultiImage(imageQuality: 85, maxWidth: 2560, limit: 5);
     for (final f in files) {
       if (await File(f.path).length() > 10 * 1024 * 1024) {
-        if (mounted) showInfo(context, '${f.name} is larger than 10 MiB and was skipped');
+        if (mounted) showInfo(context, tr('{name} is larger than 10 MiB and was skipped', {'name': f.name}));
         continue;
       }
       setState(() => _photos.add((uuid.v4(), f, null)));
@@ -457,7 +481,7 @@ class _CompleteScreenState extends ConsumerState<CompleteScreen> {
       for (var i = 0; i < _photos.length; i++) {
         final (cmd, file, fileId) = _photos[i];
         if (fileId != null) continue;
-        setState(() => _progress = 'Uploading photo ${i + 1} of ${_photos.length}...');
+        setState(() => _progress = tr('Uploading photo {i} of {n}...', {'i': i + 1, 'n': _photos.length}));
         final res = await api.uploadFile(
           widget.job.id,
           bytes: await file.readAsBytes(),
@@ -468,7 +492,7 @@ class _CompleteScreenState extends ConsumerState<CompleteScreen> {
         );
         _photos[i] = (cmd, file, res['id'] as String);
       }
-      setState(() => _progress = 'Completing job...');
+      setState(() => _progress = tr('Completing job...'));
       final detail = await api.action(
         widget.job.id,
         'complete',
@@ -478,7 +502,7 @@ class _CompleteScreenState extends ConsumerState<CompleteScreen> {
       await ref.read(jobsRepoProvider).store(org, detail);
       unawaited(ref.read(jobsRepoProvider).refresh(api, org, widget.job.id).catchError((_) {}));
       if (mounted) {
-        showInfo(context, 'Job #${widget.job.number} completed');
+        showInfo(context, tr('Job #{n} completed', {'n': widget.job.number}));
         Navigator.pop(context);
       }
     } on ApiException catch (e) {
@@ -500,7 +524,7 @@ class _CompleteScreenState extends ConsumerState<CompleteScreen> {
     final noteOk = _note.text.trim().length >= 20;
     final ready = online && noteOk && _photos.isNotEmpty && !_busy;
     return Scaffold(
-      appBar: AppBar(title: Text('Complete #${widget.job.number}')),
+      appBar: AppBar(title: Text(tr('Complete #{n}', {'n': widget.job.number}))),
       body: Column(
         children: [
           const OfflineBanner(),
@@ -515,14 +539,16 @@ class _CompleteScreenState extends ConsumerState<CompleteScreen> {
                   enabled: !_busy,
                   onChanged: (_) => setState(() {}),
                   decoration: InputDecoration(
-                    labelText: 'Completion note',
+                    labelText: tr('Completion note'),
                     border: const OutlineInputBorder(),
-                    helperText: 'Visible to the customer. At least 20 characters.',
-                    errorText: _note.text.isNotEmpty && !noteOk ? '${_note.text.trim().length}/20 characters' : null,
+                    helperText: tr('Visible to the customer. At least 20 characters.'),
+                    errorText: _note.text.isNotEmpty && !noteOk
+                        ? tr('{n}/20 characters', {'n': _note.text.trim().length})
+                        : null,
                   ),
                 ),
                 const SizedBox(height: 12),
-                Text('Completion photos (at least one)', style: Theme.of(context).textTheme.titleSmall),
+                Text(tr('Completion photos (at least one)'), style: Theme.of(context).textTheme.titleSmall),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
@@ -542,24 +568,24 @@ class _CompleteScreenState extends ConsumerState<CompleteScreen> {
                     OutlinedButton.icon(
                       onPressed: _busy ? null : () => _pick(ImageSource.camera),
                       icon: const Icon(Icons.photo_camera),
-                      label: const Text('Camera'),
+                      label: Text(tr('Camera')),
                     ),
                     const SizedBox(width: 8),
                     OutlinedButton.icon(
                       onPressed: _busy ? null : () => _pick(ImageSource.gallery),
                       icon: const Icon(Icons.photo_library),
-                      label: const Text('Gallery'),
+                      label: Text(tr('Gallery')),
                     ),
                   ],
                 ),
                 const SizedBox(height: 24),
                 if (!online)
                   Text(
-                    'Completing a job needs a connection to the server.',
+                    tr('Completing a job needs a connection to the server.'),
                     style: TextStyle(color: Theme.of(context).colorScheme.error),
                   ),
                 if (_progress != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(_progress!)),
-                FilledButton(onPressed: ready ? _submit : null, child: const Text('Complete job')),
+                FilledButton(onPressed: ready ? _submit : null, child: Text(tr('Complete job'))),
               ],
             ),
           ),
@@ -586,7 +612,7 @@ class PhotoThumb extends StatelessWidget {
           width: 84,
           height: 84,
           fit: BoxFit.cover,
-          semanticLabel: 'Selected photo',
+          semanticLabel: tr('Selected photo'),
           errorBuilder: (_, _, _) => const SizedBox(width: 84, height: 84, child: Icon(Icons.broken_image)),
         ),
       ),
@@ -597,7 +623,7 @@ class PhotoThumb extends StatelessWidget {
           top: 0,
           child: IconButton.filledTonal(
             visualDensity: VisualDensity.compact,
-            tooltip: 'Remove photo',
+            tooltip: tr('Remove photo'),
             icon: const Icon(Icons.close, size: 16),
             onPressed: onRemove,
           ),
@@ -648,7 +674,12 @@ class _MaterialScreenState extends ConsumerState<MaterialScreen> {
       if (mounted) {
         showInfo(
           context,
-          'Recorded $qty ${res['unit']} of ${res['item_name']}. Remaining stock: ${res['remaining_stock']}',
+          tr('Recorded {qty} {unit} of {item}. Remaining stock: {left}', {
+            'qty': qty,
+            'unit': res['unit'],
+            'item': res['item_name'],
+            'left': res['remaining_stock'],
+          }),
         );
         Navigator.pop(context);
       }
@@ -665,7 +696,7 @@ class _MaterialScreenState extends ConsumerState<MaterialScreen> {
     final online = ref.watch(onlineProvider);
     final qty = int.tryParse(_qty.text.trim());
     return Scaffold(
-      appBar: AppBar(title: Text('Material for #${widget.job.number}')),
+      appBar: AppBar(title: Text(tr('Material for #{n}', {'n': widget.job.number}))),
       body: Column(
         children: [
           const OfflineBanner(),
@@ -674,9 +705,9 @@ class _MaterialScreenState extends ConsumerState<MaterialScreen> {
             child: TextField(
               controller: _q,
               decoration: InputDecoration(
-                labelText: 'Search inventory',
+                labelText: tr('Search inventory'),
                 border: const OutlineInputBorder(),
-                suffixIcon: IconButton(icon: const Icon(Icons.search), onPressed: _search, tooltip: 'Search'),
+                suffixIcon: IconButton(icon: const Icon(Icons.search), onPressed: _search, tooltip: tr('Search')),
               ),
               onSubmitted: (_) => _search(),
             ),
@@ -693,7 +724,7 @@ class _MaterialScreenState extends ConsumerState<MaterialScreen> {
                   return e is ApiException ? StateView.error(e, onRetry: _search) : Center(child: Text('$e'));
                 }
                 final items = snap.data!;
-                if (items.isEmpty) return const StateView(icon: Icons.inventory_2_outlined, title: 'No items found');
+                if (items.isEmpty) return StateView(icon: Icons.inventory_2_outlined, title: tr('No items found'));
                 return RadioGroup<String>(
                   groupValue: _item?['id'] as String?,
                   onChanged: (id) => setState(() => _item = items.firstWhere((i) => i['id'] == id)),
@@ -705,8 +736,12 @@ class _MaterialScreenState extends ConsumerState<MaterialScreen> {
                           enabled: i['is_active'] == true && (i['quantity'] as int) > 0,
                           title: Text('${i['name']} (${i['code']})'),
                           subtitle: Text(
-                            'In stock: ${i['quantity']} ${i['unit']} · ${money(i['unit_price'] as int)} per ${i['unit']}'
-                            '${i['low_stock'] == true ? ' · low stock' : ''}',
+                            tr('In stock: {qty} {unit} · {price} per {unit}', {
+                                  'qty': i['quantity'],
+                                  'unit': i['unit'],
+                                  'price': money(i['unit_price'] as int),
+                                }) +
+                                (i['low_stock'] == true ? tr(' · low stock') : ''),
                           ),
                         ),
                     ],
@@ -727,9 +762,9 @@ class _MaterialScreenState extends ConsumerState<MaterialScreen> {
                       keyboardType: TextInputType.number,
                       onChanged: (_) => setState(() {}),
                       decoration: InputDecoration(
-                        labelText: 'Quantity',
+                        labelText: tr('Quantity'),
                         border: const OutlineInputBorder(),
-                        errorText: qty == null || qty <= 0 ? 'Positive number' : null,
+                        errorText: qty == null || qty <= 0 ? tr('Positive number') : null,
                       ),
                     ),
                   ),
@@ -737,7 +772,7 @@ class _MaterialScreenState extends ConsumerState<MaterialScreen> {
                   Expanded(
                     child: FilledButton(
                       onPressed: online && !_busy && _item != null && qty != null && qty > 0 ? _submit : null,
-                      child: Text(_busy ? 'Recording...' : 'Record usage'),
+                      child: Text(_busy ? tr('Recording...') : tr('Record usage')),
                     ),
                   ),
                 ],

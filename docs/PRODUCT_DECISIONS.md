@@ -35,6 +35,11 @@ the dispatcher can ask for new suggestions.
   even online, so there is one code path that is exercised all the time. Status changes, completion and material
   usage stay online-only because they depend on current server state (assignment, estimate, stock).
 
+- **Localization.** English text is the translation key (`t()` on web, `tr()` on Android) with a Russian dictionary;
+  a missing key falls back to English, so the UI is never blank. The language lives in the browser/device (web:
+  localStorage; Android: SQLite settings) and switching remounts the UI tree. Status/role enums and static server error
+  messages are translated on the client, so the API stays language-neutral (`code` is the stable identifier).
+
 ## Design and engineering trade-offs
 
 1. **SSE backed by database polling instead of WebSocket + pub/sub.** One light query per connection per second,

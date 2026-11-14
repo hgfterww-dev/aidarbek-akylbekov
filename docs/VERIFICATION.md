@@ -43,9 +43,9 @@ Run twice in a row; both passed (each run creates its own requests and inventory
 
 | Component | Commands | Result |
 |---|---|---|
-| Backend | `uv sync --frozen`, `ruff check .`, `ruff format --check .`, `ty check .`, `pytest -q` | All passed; **81 tests passed** (1 deprecation warning from `starlette.testclient`). Tests run against `fixflow_test` via `TEST_DATABASE_URL`. |
-| Web | `bun install --frozen-lockfile`, `bun run lint` (ESLint, next core-web-vitals + TypeScript), `bun run typecheck` (`tsc --noEmit`, strict), `bun run test:ci`, `bun run build` | All passed; **7 tests** in 5 files; production build succeeded. |
-| Mobile | `flutter pub get`, `dart format --set-exit-if-changed lib test`, `flutter analyze`, `flutter test`, `flutter build apk --debug` | All passed; **4 tests passed, 1 skipped** (live backend test, opt-in); APK built at `mobile/build/app/outputs/flutter-apk/app-debug.apk`. |
+| Backend | `uv sync --frozen`, `ruff check .`, `ruff format --check .`, `ty check .`, `pytest -q` | All passed; **82 tests passed** (1 deprecation warning from `starlette.testclient`). Tests run against `fixflow_test` via `TEST_DATABASE_URL`. |
+| Web | `bun install --frozen-lockfile`, `bun run lint` (ESLint, next core-web-vitals + TypeScript), `bun run typecheck` (`tsc --noEmit`, strict), `bun run test:ci`, `bun run build` | All passed; **8 tests** in 6 files; production build succeeded. |
+| Mobile | `flutter pub get`, `dart format --set-exit-if-changed lib test`, `flutter analyze`, `flutter test`, `flutter build apk --debug` | All passed; **5 tests passed, 1 skipped** (live backend test, opt-in); APK built at `mobile/build/app/outputs/flutter-apk/app-debug.apk`. |
 
 What the tests cover:
 
@@ -57,13 +57,15 @@ What the tests cover:
   valid submit; list filters/search (status, text, property, created date range in the organization timezone) read from the URL and sent to the server, filter change updates the URL;
   unauthenticated visitor redirected to `/login` with no content, requester gets requester navigation only;
   marking a notification read refetches from the server and the unread count/button update; the asset history
-  page shows open work, last service, next maintenance and service entries with materials.
+  page shows open work, last service, next maintenance and service entries with materials; switching to Russian
+  translates labels and validation messages.
   A test was confirmed to fail when the category required-check was removed from the form.
 - **Mobile (QA-03):** assignment presentation (widget test: address, property, asset, category, priority,
   appointment in organization time, SLA, estimate, server-allowed actions disabled offline, queued note shown
   "Pending sync"); queue persistence across a reopened drift database (photos copied out of the picker cache);
   idempotent replay with a lost response → one note, one file per photo, same command IDs; 409
-  `assignment_changed` → draft kept as conflict until discarded.
+  `assignment_changed` → draft kept as conflict until discarded; the job detail renders in Russian (labels, statuses,
+  Russian date format) after switching the language.
 
 ## Cross-component / Android
 

@@ -21,6 +21,7 @@ both clients from the same records.
 | Notes (public/internal), evidence files, notifications, SSE live updates, activity timeline, feedback | Done |
 | Dashboard, reports, charts, audit log, admin settings | Done |
 | Android technician app: cached jobs, offline note/photo queue, conflicts, online actions, inbox, profile | Done |
+| English and Russian UI (switch on the login page / sidebar on web, Settings → Language on Android) | Done |
 | Original improvement: "Suggest slots" in the assignment dialog | Done — see [docs/PRODUCT_DECISIONS.md](docs/PRODUCT_DECISIONS.md) |
 
 Incomplete items and risks: [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md).

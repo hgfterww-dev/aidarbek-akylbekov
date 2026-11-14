@@ -1,4 +1,7 @@
 import 'dart:async';
+
+import '../domain/i18n.dart';
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -16,10 +19,17 @@ final dbProvider = Provider<AppDb>((ref) => throw UnimplementedError());
 final filesDirProvider = Provider<Directory>((ref) => throw UnimplementedError());
 
 class AppSettings {
-  const AppSettings({this.baseUrl = defaultBaseUrl, this.forceOffline = false});
+  const AppSettings({this.baseUrl = defaultBaseUrl, this.forceOffline = false, this.lang = 'en'});
 
   final String baseUrl;
   final bool forceOffline;
+  final String lang;
+
+  AppSettings copy({String? baseUrl, bool? forceOffline, String? lang}) => AppSettings(
+    baseUrl: baseUrl ?? this.baseUrl,
+    forceOffline: forceOffline ?? this.forceOffline,
+    lang: lang ?? this.lang,
+  );
 }
 
 class AuthState {
@@ -48,6 +58,7 @@ class Boot {
       AppSettings(
         baseUrl: await db.getValue('base_url') ?? defaultBaseUrl,
         forceOffline: await db.getValue('force_offline') == 'true',
+        lang: await db.getValue('lang') == 'ru' ? 'ru' : 'en',
       ),
       AuthState(token: token, me: me, expired: await db.getValue('expired') == 'true'),
     );
@@ -62,12 +73,17 @@ class SettingsNotifier extends Notifier<AppSettings> {
 
   Future<void> setBaseUrl(String url) async {
     await ref.read(dbProvider).setValue('base_url', url);
-    state = AppSettings(baseUrl: url, forceOffline: state.forceOffline);
+    state = state.copy(baseUrl: url);
+  }
+
+  Future<void> setLang(String lang) async {
+    await ref.read(dbProvider).setValue('lang', lang);
+    state = state.copy(lang: lang);
   }
 
   Future<void> setForceOffline(bool v) async {
     await ref.read(dbProvider).setValue('force_offline', '$v');
-    state = AppSettings(baseUrl: state.baseUrl, forceOffline: v);
+    state = state.copy(forceOffline: v);
     unawaited(ref.read(onlineProvider.notifier).check());
   }
 }
@@ -275,9 +291,9 @@ class SyncNotifier extends Notifier<SyncState> {
       if (out.stoppedBy != null) throw out.stoppedBy!;
       await ref.read(jobsRepoProvider).sync(api, me.currentOrgId!);
       final parts = [
-        if (out.sent > 0) '${out.sent} queued note(s) sent',
-        if (out.conflicts > 0) '${out.conflicts} conflict(s) need your decision',
-        if (out.failed > 0) '${out.failed} failed',
+        if (out.sent > 0) tr('{n} queued note(s) sent', {'n': out.sent}),
+        if (out.conflicts > 0) tr('{n} conflict(s) need your decision', {'n': out.conflicts}),
+        if (out.failed > 0) tr('{n} failed', {'n': out.failed}),
       ];
       state = SyncState(lastSuccess: DateTime.now().toUtc(), message: parts.isEmpty ? null : parts.join(', '));
     } on ApiException catch (e) {
@@ -288,7 +304,7 @@ class SyncNotifier extends Notifier<SyncState> {
 
   Future<ApiException?> retry(QueuedNote note) async {
     final auth = ref.read(authProvider);
-    if (!auth.signedIn) return ApiException(401, 'session_expired', 'Sign in again to send queued notes');
+    if (!auth.signedIn) return ApiException(401, 'session_expired', tr('Sign in again to send queued notes'));
     await ref.read(dbProvider).markNote(note.id, QueueStatus.pending);
     final err = await ref.read(queueRepoProvider).replay(ref.read(apiProvider), note);
     if (err?.isNetwork ?? false) ref.read(onlineProvider.notifier).networkFailed();
