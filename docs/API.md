@@ -29,7 +29,7 @@ Base URL: `http://localhost:8000/api/v1`. OpenAPI JSON: `/api/v1/openapi.json`, 
 | Business time | `GET/PUT /business-hours`, `GET/POST /holidays`, `DELETE /holidays/{id}` |
 | Technicians / availability | `GET /technicians`, `PATCH /technicians/{id}` (skills, weekly availability), `GET/POST /technicians/{id}/time-off` |
 | Categories / skills | `GET/POST /categories`, `PATCH /categories/{id}` |
-| Properties / assets | `GET/POST /properties`, `GET/PATCH /properties/{id}`, `GET/POST /assets`, `GET/PATCH /assets/{id}`, `GET /assets/{id}/history` (service history, open work, last service, next maintenance) |
+| Properties / assets | `GET/POST /properties`, `GET/PATCH /properties/{id}`, `GET/PUT /properties/{id}/requesters` (which requesters may file requests there), `GET/POST /assets`, `GET/PATCH /assets/{id}`, `GET /assets/{id}/history` (service history, open work, last service, next maintenance) |
 | Requests | `GET /requests` (search `q`, filters `status`, `priority`, `category_id`, `property_id`, `technician_id`, `sla_state`, `created_from/to`, `sort`), `POST /requests`, `GET /requests/{id}` (includes `allowed_actions`) |
 | Lifecycle | `POST /requests/{id}/{triage,assign,reschedule,unassign,accept,decline,start,block,unblock,complete,close,reopen,cancel,priority,category,duplicate}` |
 | Scheduling | `GET /requests/{id}/candidates`, `GET /requests/{id}/suggestions`, `GET /schedule?from=&to=` |
@@ -87,7 +87,9 @@ Authorization: Bearer <requester token>
  "category_id": "<Plumbing id>", "property_id": "<property id>", "asset_id": null, "priority": "HIGH"}
 ```
 
-`201` with the request detail (`status: "SUBMITTED"`, `sla.due_at` computed in business time). Intake images:
+`201` with the request detail (`status: "SUBMITTED"`, `sla.due_at` computed in business time). A requester can
+use only properties a dispatcher/admin granted them (`PUT /properties/{id}/requesters`); others answer
+`422 property_not_allowed`, and `GET /properties`/`/assets` list only granted ones for requesters. Intake images:
 `POST /requests/{id}/files` (multipart: `file`, `kind=INTAKE`, `client_command_id`).
 
 ### Assignment (dispatcher)

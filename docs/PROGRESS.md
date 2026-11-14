@@ -53,4 +53,5 @@
 - Fixed: REQ-04/E2E-11 web request list had no property or date filters -> added (organization-timezone day bounds, inclusive end).
 - Fixed: REQ-03 web had no way to link duplicates -> "Link duplicate" action for staff (by request number, optional reason).
 - Fixed: SEED-06 had no concurrency simulation -> `scripts/simulate-concurrency.sh`.
-- Still open (documented): requester <-> property authorization (ASSET-03), Russian UI (optional per DOC-07), demo video.
+- Done: ASSET-03 requester <-> property access: table `property_access` (migration 0006 backfills access to properties of existing requests), enforced on request creation (422 `property_not_allowed`) and on property/asset reads for requesters; staff manage it via `GET/PUT /properties/{id}/requesters` and the "Requester access" dialog. Seed: every requester gets all but the last property of their org plus the properties of their seeded requests (req2.bfs lacks one).
+- Next: Russian UI (optional per DOC-07), then demo video.

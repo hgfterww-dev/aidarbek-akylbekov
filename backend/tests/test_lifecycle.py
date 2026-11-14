@@ -28,7 +28,7 @@ from app.models import (
     TechnicianSkill,
     TechnicianTimeOff,
 )
-from tests.conftest import login, make_org, make_property, make_user, uid
+from tests.conftest import grant, login, make_org, make_property, make_user, uid
 
 TZ = ZoneInfo("Asia/Bishkek")
 
@@ -85,6 +85,7 @@ def world(client: TestClient, db: Session) -> W:
     asset = Asset(organization_id=org.id, property_id=prop.id, code=f"A-{uid()}", name="Pump")
     db.add(asset)
     requester = make_user(db, (org, Role.REQUESTER))
+    grant(db, requester, prop)
     dispatcher = make_user(db, (org, Role.DISPATCHER))
     foreign = make_user(db, (other, Role.DISPATCHER))
     (u1, t1), (u2, t2), (u3, t3) = (

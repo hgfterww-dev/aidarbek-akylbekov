@@ -1,3 +1,4 @@
+import uuid
 from dataclasses import dataclass
 from datetime import timedelta
 from typing import Any
@@ -17,7 +18,7 @@ from app.models import (
     TechnicianProfile,
 )
 from app.security import now
-from tests.conftest import login, make_org, make_property, make_user, uid
+from tests.conftest import grant, login, make_org, make_property, make_user, uid
 
 
 @dataclass
@@ -47,6 +48,8 @@ def world(client: TestClient, db: Session) -> World:
         make_user(db, (org, r)) for r in (Role.REQUESTER, Role.REQUESTER, Role.DISPATCHER, Role.TECHNICIAN)
     ]
     foreign = make_user(db, (other, Role.ADMIN))
+    grant(db, users[0], prop, prop2)
+    grant(db, users[1], prop, prop2)
     tech = TechnicianProfile(organization_id=org.id, user_id=users[3].id)
     db.add(tech)
     db.commit()
@@ -181,3 +184,39 @@ def test_filters_sort_search_pagination(client: TestClient, db: Session) -> None
     assert page["total"] == 3 and [i["id"] for i in page["items"]] == [normal["id"]]
     assert get("status=SUBMITTED")["total"] == 3 and get("status=CLOSED")["total"] == 0
     assert client.get("/api/v1/requests?status=NOPE", headers=w.dispatcher).status_code == 422
+
+
+def test_requester_property_access(client: TestClient, db: Session) -> None:
+    w = world(client, db)
+    newcomer = make_user(db, (w.org, Role.REQUESTER))
+    db.commit()
+    h = login(client, newcomer)
+
+    r = client.post("/api/v1/requests", json=payload(w), headers=h)
+    assert r.status_code == 422 and r.json()["code"] == "property_not_allowed"
+    assert r.json()["details"] == {"field": "property_id"}
+    assert client.get("/api/v1/properties", headers=h).json()["total"] == 0
+    assert client.get(f"/api/v1/properties/{w.prop_id}", headers=h).status_code == 404
+    assert client.get("/api/v1/assets", headers=h).json()["total"] == 0
+    assert client.get(f"/api/v1/assets/{w.asset_id}", headers=h).status_code == 404
+    assert client.get(f"/api/v1/properties/{w.prop_id}/requesters", headers=h).status_code == 403
+
+    url = f"/api/v1/properties/{w.prop_id}/requesters"
+    listed = client.get(url, headers=w.dispatcher).json()
+    assert {x["user_id"]: x["granted"] for x in listed}[str(newcomer.id)] is False
+    bad = client.put(url, json={"user_ids": [str(newcomer.id), str(uuid.uuid4())]}, headers=w.dispatcher)
+    assert bad.status_code == 422 and bad.json()["details"]["field"] == "user_ids"
+    granted_ids = [x["user_id"] for x in listed if x["granted"]] + [str(newcomer.id)]
+    r = client.put(url, json={"user_ids": granted_ids}, headers=w.dispatcher)
+    assert r.status_code == 200
+    assert {x["user_id"] for x in r.json() if x["granted"]} == set(granted_ids)
+
+    assert [p["id"] for p in client.get("/api/v1/properties", headers=h).json()["items"]] == [str(w.prop_id)]
+    assert client.post("/api/v1/requests", json=payload(w), headers=h).status_code == 201
+    assert client.put(url, json={"user_ids": []}, headers=w.foreign).status_code == 404
+
+    client.put(
+        url, json={"user_ids": [i for i in granted_ids if i != str(newcomer.id)]}, headers=w.dispatcher
+    )
+    assert client.post("/api/v1/requests", json=payload(w), headers=h).status_code == 422
+    assert client.get("/api/v1/requests", headers=h).json()["total"] == 1, "existing requests stay visible"

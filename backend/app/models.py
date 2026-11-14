@@ -255,6 +255,22 @@ class Property(TenantMixin, Base):
     __table_args__ = (org_id_unique(),)
 
 
+class PropertyAccess(TenantMixin, Base):
+    """Requesters may file requests only for properties they were granted (ASSET-03)."""
+
+    __tablename__ = "property_access"
+    property_id: Mapped[uuid.UUID] = mapped_column()
+    user_id: Mapped[uuid.UUID] = mapped_column(index=True)
+    __table_args__ = (
+        tenant_fk(["property_id"], "properties"),
+        ForeignKeyConstraint(
+            ["organization_id", "user_id"],
+            ["organization_memberships.organization_id", "organization_memberships.user_id"],
+        ),
+        UniqueConstraint("organization_id", "property_id", "user_id"),
+    )
+
+
 class Asset(TenantMixin, Base):
     __tablename__ = "assets"
     property_id: Mapped[uuid.UUID] = mapped_column(index=True)

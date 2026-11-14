@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session  # noqa: E402
 
 from app.db import SessionLocal, engine  # noqa: E402
 from app.main import app  # noqa: E402
-from app.models import Organization, OrganizationMembership, Property, Role, User  # noqa: E402
+from app.models import Organization, OrganizationMembership, Property, PropertyAccess, Role, User  # noqa: E402
 from app.security import hash_password  # noqa: E402
 
 PASSWORD = "correct-horse-battery"
@@ -75,6 +75,13 @@ def make_property(db: Session, org: Organization) -> Property:
     db.add(p)
     db.flush()
     return p
+
+
+def grant(db: Session, user: User, *props: Property) -> None:
+    """Lets a requester file requests for the given properties (ASSET-03)."""
+    for p in props:
+        db.add(PropertyAccess(organization_id=p.organization_id, property_id=p.id, user_id=user.id))
+    db.flush()
 
 
 def login(client: TestClient, user: User) -> dict[str, str]:

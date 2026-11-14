@@ -133,7 +133,11 @@ export default function NewRequestPage() {
                 </select>
               )}
             </Field>
-            <Field label="Property" error={err("property_id")}>
+            <Field
+              label="Property"
+              error={err("property_id")}
+              hint={props.data && props.data.items.length === 0 ? "No properties are assigned to you yet. Ask your dispatcher for access." : undefined}
+            >
               {(p) => (
                 <select {...p} className={inputCls} value={f.property_id} onChange={(e) => upd("property_id")(e.target.value)}>
                   <option value="">Select…</option>

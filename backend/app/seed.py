@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -41,6 +42,7 @@ from app.models import (
     OrganizationMembership,
     Priority,
     Property,
+    PropertyAccess,
     Recurrence,
     RequestStatus,
     Role,
@@ -312,6 +314,26 @@ class Seeder:
             [uid["admin.osh"]],
             PLAN_OSH,
         )
+        self.access(bfs, props[bfs], [uid["req1.bfs"], uid["req2.bfs"], uid["req3.bfs"]])
+        self.access(osh, props[osh], [uid["req4.osh"], uid["req5.osh"], uid["dual"]])
+
+    def access(self, org: uuid.UUID, props: list[uuid.UUID], requesters: list[uuid.UUID]) -> None:
+        """Requesters may use every property of their organization except the last one (to demo ASSET-03),
+        plus the properties of their own seeded requests."""
+        used = self.db.execute(
+            select(ServiceRequest.requester_id, ServiceRequest.property_id).where(
+                ServiceRequest.organization_id == org, ServiceRequest.requester_id.in_(requesters)
+            )
+        ).all()
+        pairs = {(u, p) for u in requesters for p in props[:-1]} | {(u, p) for u, p in used}
+        for user, prop in sorted(pairs):
+            res = self.db.execute(
+                insert(PropertyAccess)
+                .values(id=sid(f"access:{user}:{prop}"), organization_id=org, property_id=prop, user_id=user)
+                .on_conflict_do_nothing()
+                .returning(PropertyAccess.id)
+            )
+            self.inserted += res.first() is not None
 
     def org(self, key: str, name: str, slug: str) -> uuid.UUID:
         org = self.put(Organization, f"org:{key}", name=name, slug=slug, timezone="Asia/Bishkek")

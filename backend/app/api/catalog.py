@@ -15,15 +15,29 @@ from app.models import (
     AssetStatus,
     InventoryItem,
     InventoryMovement,
+    OrganizationMembership,
     Property,
+    PropertyAccess,
     Role,
     ServiceCategory,
+    User,
 )
 from app.security import audit
 
 router = APIRouter(tags=["catalog"])
 Pg = Annotated[PageParams, Query()]
 Name = Annotated[str, Field(min_length=1, max_length=200)]
+
+
+def granted_properties(ctx: Ctx) -> Any:
+    """Property ids a requester may use (ASSET-03)."""
+    return select(PropertyAccess.property_id).where(
+        PropertyAccess.organization_id == ctx.organization_id, PropertyAccess.user_id == ctx.user.id
+    )
+
+
+def may_use_property(db: Session, ctx: Ctx, property_id: uuid.UUID) -> bool:
+    return ctx.role != Role.REQUESTER or property_id in set(db.scalars(granted_properties(ctx)))
 
 
 class Out(BaseModel):
@@ -150,6 +164,8 @@ def list_properties(
     stmt = select(Property).where(Property.organization_id == ctx.organization_id)
     if ctx.role in (Role.REQUESTER, Role.TECHNICIAN):
         stmt = stmt.where(Property.is_active)
+    if ctx.role == Role.REQUESTER:
+        stmt = stmt.where(Property.id.in_(granted_properties(ctx)))
     if q:
         stmt = stmt.where(or_(Property.name.ilike(like(q)), Property.address.ilike(like(q))))
     rows, total = paginate(db, stmt.order_by(Property.name, Property.id), p)
@@ -160,7 +176,10 @@ def list_properties(
 
 @router.get("/properties/{property_id}")
 def get_property(property_id: uuid.UUID, ctx: Member, db: DB) -> PropertyOut:
-    return PropertyOut.model_validate(get_or_404(db, Property, property_id, ctx.organization_id, "Property"))
+    prop = get_or_404(db, Property, property_id, ctx.organization_id, "Property")
+    if not may_use_property(db, ctx, prop.id):
+        raise AppError(404, "not_found", "Property not found")
+    return PropertyOut.model_validate(prop)
 
 
 @router.post("/properties", status_code=201)
@@ -176,6 +195,87 @@ def update_property(property_id: uuid.UUID, body: PropertyPatch, ctx: Staff, db:
     apply_patch(db, ctx, obj, body.model_dump(exclude_unset=True, exclude_none=True), "property")
     db.commit()
     return PropertyOut.model_validate(obj)
+
+
+class RequesterOut(BaseModel):
+    user_id: uuid.UUID
+    full_name: str
+    email: str
+    granted: bool
+
+
+class AccessIn(BaseModel):
+    user_ids: Annotated[list[uuid.UUID], Field(max_length=500)]
+
+
+def requesters_of(db: Session, ctx: Ctx, property_id: uuid.UUID) -> list[RequesterOut]:
+    granted = set(
+        db.scalars(
+            select(PropertyAccess.user_id).where(
+                PropertyAccess.organization_id == ctx.organization_id,
+                PropertyAccess.property_id == property_id,
+            )
+        )
+    )
+    rows = db.execute(
+        select(User)
+        .join(OrganizationMembership, OrganizationMembership.user_id == User.id)
+        .where(
+            OrganizationMembership.organization_id == ctx.organization_id,
+            OrganizationMembership.role == Role.REQUESTER,
+            OrganizationMembership.is_active,
+        )
+        .order_by(User.full_name)
+        .limit(500)
+    ).scalars()
+    return [
+        RequesterOut(user_id=u.id, full_name=u.full_name, email=u.email, granted=u.id in granted)
+        for u in rows
+    ]
+
+
+@router.get("/properties/{property_id}/requesters")
+def property_requesters(property_id: uuid.UUID, ctx: Staff, db: DB) -> list[RequesterOut]:
+    """Active requesters of the organization and whether each may file requests for this property."""
+    get_or_404(db, Property, property_id, ctx.organization_id, "Property")
+    return requesters_of(db, ctx, property_id)
+
+
+@router.put("/properties/{property_id}/requesters")
+def set_property_requesters(property_id: uuid.UUID, body: AccessIn, ctx: Staff, db: DB) -> list[RequesterOut]:
+    get_or_404(db, Property, property_id, ctx.organization_id, "Property")
+    wanted = set(body.user_ids)
+    allowed = {r.user_id for r in requesters_of(db, ctx, property_id)}
+    if bad := wanted - allowed:
+        raise AppError(
+            422,
+            "invalid_reference",
+            "Only active requesters of this organization can be granted access",
+            {"field": "user_ids", "user_ids": sorted(str(b) for b in bad)},
+        )
+    rows = db.scalars(
+        select(PropertyAccess).where(
+            PropertyAccess.organization_id == ctx.organization_id, PropertyAccess.property_id == property_id
+        )
+    ).all()
+    before = {r.user_id for r in rows}
+    for r in rows:
+        if r.user_id not in wanted:
+            db.delete(r)
+    for uid in wanted - before:
+        db.add(PropertyAccess(organization_id=ctx.organization_id, property_id=property_id, user_id=uid))
+    audit(
+        db,
+        "property.access_changed",
+        "property",
+        property_id,
+        organization_id=ctx.organization_id,
+        actor_id=ctx.user.id,
+        before={"requesters": sorted(str(u) for u in before)},
+        after={"requesters": sorted(str(u) for u in wanted)},
+    )
+    db.commit()
+    return requesters_of(db, ctx, property_id)
 
 
 # Assets
@@ -226,6 +326,8 @@ def list_assets(
     q: str | None = Query(None, max_length=100),
 ) -> Page[AssetOut]:
     stmt = select(Asset).where(Asset.organization_id == ctx.organization_id)
+    if ctx.role == Role.REQUESTER:
+        stmt = stmt.where(Asset.property_id.in_(granted_properties(ctx)))
     if property_id:
         stmt = stmt.where(Asset.property_id == property_id)
     if status:
@@ -240,7 +342,10 @@ def list_assets(
 
 @router.get("/assets/{asset_id}")
 def get_asset(asset_id: uuid.UUID, ctx: Member, db: DB) -> AssetOut:
-    return AssetOut.model_validate(get_or_404(db, Asset, asset_id, ctx.organization_id, "Asset"))
+    asset = get_or_404(db, Asset, asset_id, ctx.organization_id, "Asset")
+    if not may_use_property(db, ctx, asset.property_id):
+        raise AppError(404, "not_found", "Asset not found")
+    return AssetOut.model_validate(asset)
 
 
 @router.post("/assets", status_code=201)

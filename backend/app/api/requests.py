@@ -8,6 +8,7 @@ from pydantic import AwareDatetime, BaseModel, StringConstraints, model_validato
 from sqlalchemy import Select, and_, case, exists, func, or_, select
 from sqlalchemy.orm import Session
 
+from app.api.catalog import may_use_property
 from app.crud import Page, PageParams, like, ref_or_422
 from app.deps import DB, Creator, Ctx, Member
 from app.errors import AppError, not_found
@@ -189,6 +190,13 @@ def create_request(body: RequestIn, ctx: Creator, db: DB) -> RequestDetail:
     if not cat.is_enabled:
         raise AppError(422, "category_disabled", "Category is disabled", {"field": "category_id"})
     prop = ref_or_422(db, Property, body.property_id, org, "property_id")
+    if not may_use_property(db, ctx, prop.id):
+        raise AppError(
+            422,
+            "property_not_allowed",
+            "You are not authorized to file requests for this property",
+            {"field": "property_id"},
+        )
     if not prop.is_active:
         raise AppError(422, "invalid_reference", "Property is not active", {"field": "property_id"})
     if body.asset_id:

@@ -9,6 +9,65 @@ import { api, fieldErrors, qs } from "@/lib/api";
 import { label } from "@/lib/format";
 import type { Asset, AssetStatus, Page, Property } from "@/lib/types";
 
+interface RequesterAccess {
+  user_id: string;
+  full_name: string;
+  email: string;
+  granted: boolean;
+}
+
+function RequesterAccessForm({ property, onDone }: { property: Property; onDone: () => void }) {
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ["property-access", property.id], queryFn: () => api<RequesterAccess[]>(`/properties/${property.id}/requesters`) });
+  const [picked, setPicked] = useState<Set<string> | null>(null);
+  const chosen = picked ?? new Set(q.data?.filter((r) => r.granted).map((r) => r.user_id) ?? []);
+  const save = useMutation({
+    mutationFn: () => api<RequesterAccess[]>(`/properties/${property.id}/requesters`, { method: "PUT", body: { user_ids: [...chosen] } }),
+    onSuccess: (r) => {
+      qc.setQueryData(["property-access", property.id], r);
+      onDone();
+    },
+  });
+  const toggle = (id: string) => {
+    const next = new Set(chosen);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    setPicked(next);
+  };
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-slate-600">Only checked requesters can file new requests for {property.name}. Existing requests are not affected.</p>
+      <ErrorBanner error={q.error ?? save.error} />
+      {!q.data ? (
+        <Spinner />
+      ) : q.data.length === 0 ? (
+        <Empty>This organization has no active requesters.</Empty>
+      ) : (
+        <ul className="max-h-72 space-y-1 overflow-auto">
+          {q.data.map((r) => (
+            <li key={r.user_id}>
+              <label className="flex items-center gap-2 rounded border border-slate-200 p-2 text-sm">
+                <input type="checkbox" checked={chosen.has(r.user_id)} onChange={() => toggle(r.user_id)} />
+                <span>
+                  {r.full_name} <span className="text-slate-500">{r.email}</span>
+                </span>
+              </label>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="flex justify-end gap-2">
+        <Button variant="ghost" onClick={onDone}>
+          Cancel
+        </Button>
+        <Button pending={save.isPending} disabled={!q.data} onClick={() => save.mutate()}>
+          Save access
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 function PropertyForm({ initial, onDone }: { initial: Property | null; onDone: () => void }) {
   const qc = useQueryClient();
   const [f, setF] = useState({ name: initial?.name ?? "", address: initial?.address ?? "", contact_instructions: initial?.contact_instructions ?? "" });
@@ -165,6 +224,7 @@ export default function PropertiesPage() {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<string | null>(null);
   const [edit, setEdit] = useState<Property | "new" | null>(null);
+  const [access, setAccess] = useState<Property | null>(null);
   const list = useQuery({
     queryKey: ["properties", page, q],
     queryFn: () => api<Page<Property>>(`/properties${qs({ page, page_size: 20, q })}`),
@@ -194,9 +254,14 @@ export default function PropertiesPage() {
                       {p.address} {p.contact_instructions && `· ${p.contact_instructions}`}
                     </span>
                   </button>
-                  <Button variant="ghost" onClick={() => setEdit(p)}>
-                    Edit
-                  </Button>
+                  <span className="flex gap-2">
+                    <Button variant="ghost" onClick={() => setAccess(p)}>
+                      Requester access
+                    </Button>
+                    <Button variant="ghost" onClick={() => setEdit(p)}>
+                      Edit
+                    </Button>
+                  </span>
                 </div>
                 {open === p.id && <Assets property={p} />}
               </li>
@@ -204,6 +269,11 @@ export default function PropertiesPage() {
           </ul>
           <Pagination page={page} pageSize={20} total={list.data.total} onPage={setPage} />
         </Card>
+      )}
+      {access && (
+        <Modal open title={`Requester access: ${access.name}`} onClose={() => setAccess(null)}>
+          <RequesterAccessForm property={access} onDone={() => setAccess(null)} />
+        </Modal>
       )}
       {edit && (
         <Modal open title={edit === "new" ? "New property" : `Edit ${edit.name}`} onClose={() => setEdit(null)}>
