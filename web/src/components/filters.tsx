@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import type { Category } from "@/lib/types";
@@ -30,7 +31,7 @@ export function useTechnicians(enabled = true) {
   });
 }
 
-export function CategorySelect({ value, onChange, id, all = "All categories" }: { value: string; onChange: (v: string) => void; id?: string; all?: string }) {
+export function CategorySelect({ value, onChange, id, all = t("All categories") }: { value: string; onChange: (v: string) => void; id?: string; all?: string }) {
   const cats = useCategories();
   return (
     <select id={id} className={inputCls} value={value} onChange={(e) => onChange(e.target.value)}>
@@ -48,10 +49,10 @@ export function TechnicianSelect({ value, onChange, id }: { value: string; onCha
   const techs = useTechnicians();
   return (
     <select id={id} className={inputCls} value={value} onChange={(e) => onChange(e.target.value)}>
-      <option value="">All technicians</option>
-      {techs.data?.map((t) => (
-        <option key={t.technician_id} value={t.technician_id}>
-          {t.name}
+      <option value="">{t("All technicians")}</option>
+      {techs.data?.map((tech) => (
+        <option key={tech.technician_id} value={tech.technician_id}>
+          {tech.name}
         </option>
       ))}
     </select>

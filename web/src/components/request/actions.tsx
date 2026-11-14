@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useCategories } from "@/components/filters";
@@ -53,18 +54,18 @@ export function ActionsBar({ req }: { req: RequestDetail }) {
   const [open, setOpen] = useState<Kind | null>(null);
   const actions = req.allowed_actions.filter((a): a is Kind => a in META);
   if (isStaff && !req.duplicate_of_id) actions.push("duplicate");
-  if (!actions.length) return <p className="text-sm text-slate-500">No actions are available to you in the current state.</p>;
+  if (!actions.length) return <p className="text-sm text-slate-500">{t("No actions are available to you in the current state.")}</p>;
   return (
     <>
       <div className="flex flex-wrap gap-2">
         {actions.map((a) => (
           <Button key={a} variant={META[a].variant ?? "primary"} onClick={() => setOpen(a)}>
-            {META[a].text}
+            {t(META[a].text)}
           </Button>
         ))}
       </div>
       {open && (
-        <Modal open title={META[open].text} onClose={() => setOpen(null)}>
+        <Modal open title={t(META[open].text)} onClose={() => setOpen(null)}>
           <ActionForm kind={open} req={req} onDone={() => setOpen(null)} />
         </Modal>
       )}
@@ -102,7 +103,7 @@ function ActionForm({ kind, req, onDone }: { kind: Kind; req: RequestDetail; onD
       if (kind === "duplicate") {
         const found = await api<Page<RequestItem>>(`/requests${qs({ q: String(dupNumber), page_size: 5 })}`);
         const target = found.items.find((x) => x.number === dupNumber);
-        if (!target) throw new ApiError(422, "not_found", `Request #${dupNumber} was not found in this organization`);
+        if (!target) throw new ApiError(422, "not_found", t("Request #{n} was not found in this organization", { n: dupNumber }));
         return api<RequestDetail>(`/requests/${req.id}/duplicate`, {
           body: { duplicate_of_id: target.id, ...(reason.trim() ? { reason } : {}) },
           headers: { "Idempotency-Key": key },
@@ -145,10 +146,10 @@ function ActionForm({ kind, req, onDone }: { kind: Kind; req: RequestDetail; onD
   };
   return (
     <form onSubmit={submit} className="space-y-4">
-      {META[kind].confirm && <p className="rounded bg-amber-50 p-3 text-sm text-amber-900">⚠ {META[kind].confirm}</p>}
+      {META[kind].confirm && <p className="rounded bg-amber-50 p-3 text-sm text-amber-900">⚠ {t(META[kind].confirm)}</p>}
       <ErrorBanner error={run.error} />
       {kind === "change_priority" && (
-        <Field label="New priority" hint="SLA is recalculated from the new budget minus business time already used">
+        <Field label={t("New priority")} hint={t("SLA is recalculated from the new budget minus business time already used")}>
           {(p) => (
             <select {...p} className={inputCls} value={priority} onChange={(e) => setPriority(e.target.value as typeof priority)}>
               {PRIORITIES.map((x) => (
@@ -161,12 +162,12 @@ function ActionForm({ kind, req, onDone }: { kind: Kind; req: RequestDetail; onD
         </Field>
       )}
       {kind === "duplicate" && (
-        <Field label="Duplicate of request number" hint="The original request this one repeats, e.g. 12. The link is kept in history.">
+        <Field label={t("Duplicate of request number")} hint={t("The original request this one repeats, e.g. 12. The link is kept in history.")}>
           {(p) => <input {...p} className={inputCls} inputMode="numeric" value={dupOf} placeholder="#12" onChange={(e) => setDupOf(e.target.value)} />}
         </Field>
       )}
       {kind === "change_category" && (
-        <Field label="New category">
+        <Field label={t("New category")}>
           {(p) => (
             <select {...p} className={inputCls} value={category} onChange={(e) => setCategory(e.target.value)}>
               {cats.data?.map((c) => (
@@ -180,28 +181,28 @@ function ActionForm({ kind, req, onDone }: { kind: Kind; req: RequestDetail; onD
       )}
       {kind === "complete" && (
         <>
-          <Field label="Completion note" hint={`${note.trim().length} / at least 20 characters`} error={note && note.trim().length < 20 ? "At least 20 characters" : undefined}>
+          <Field label={t("Completion note")} hint={`${note.trim().length} / at least 20 characters`} error={note && note.trim().length < 20 ? t("At least 20 characters") : undefined}>
             {(p) => <textarea {...p} rows={4} className={inputCls} value={note} onChange={(e) => setNote(e.target.value)} />}
           </Field>
-          <Field label="Completion photo" hint="Required unless one was uploaded already. JPEG, PNG or WebP up to 10 MiB">
+          <Field label={t("Completion photo")} hint={t("Required unless one was uploaded already. JPEG, PNG or WebP up to 10 MiB")}>
             {(p) => <input {...p} type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setImage(e.target.files?.[0] ?? null)} />}
           </Field>
         </>
       )}
       {(needsReason || optionalReason) && kind !== "complete" && (
         <Field
-          label={needsReason ? "Reason (required)" : "Note (optional)"}
-          error={needsReason && reason && reason.trim().length < 3 ? "At least 3 characters" : undefined}
+          label={needsReason ? t("Reason (required)") : t("Note (optional)")}
+          error={needsReason && reason && reason.trim().length < 3 ? t("At least 3 characters") : undefined}
         >
           {(p) => <textarea {...p} rows={3} className={inputCls} value={reason} onChange={(e) => setReason(e.target.value)} />}
         </Field>
       )}
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" onClick={onDone}>
-          Back
+          {t("Back")}
         </Button>
         <Button type="submit" variant={META[kind].variant === "danger" ? "danger" : "primary"} pending={run.isPending} disabled={tooShort}>
-          Confirm: {META[kind].text}
+          {t("Confirm:")} {t(META[kind].text)}
         </Button>
       </div>
     </form>
@@ -268,13 +269,13 @@ function AssignForm({ req, reschedule, onDone }: { req: RequestDetail; reschedul
       <ErrorBanner error={save.error} />
       <div className="rounded-md border border-indigo-200 bg-indigo-50 p-3 text-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span>Let FixFlow find the earliest slots where a skilled technician is free.</span>
+          <span>{t("Let FixFlow find the earliest slots where a skilled technician is free.")}</span>
           <Button type="button" variant="secondary" pending={suggest.isFetching} onClick={() => suggest.refetch()}>
-            ✨ Suggest slots
+            {t("✨ Suggest slots")}
           </Button>
         </div>
         <ErrorBanner error={suggest.error} />
-        {suggest.data && suggest.data.length === 0 && <p className="mt-2">No free slot found in the next 14 days.</p>}
+        {suggest.data && suggest.data.length === 0 && <p className="mt-2">{t("No free slot found in the next 14 days.")}</p>}
         {suggest.data && suggest.data.length > 0 && (
           <ul className="mt-2 space-y-1">
             {suggest.data.map((s) => (
@@ -298,13 +299,13 @@ function AssignForm({ req, reschedule, onDone }: { req: RequestDetail; reschedul
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label={`Start (${tz})`}>{(p) => <input {...p} type="datetime-local" className={inputCls} value={from} onChange={(e) => setFrom(e.target.value)} />}</Field>
-        <Field label="End" error={from && to && to <= from ? "End must be after start" : undefined}>
+        <Field label={t("End")} error={from && to && to <= from ? t("End must be after start") : undefined}>
           {(p) => <input {...p} type="datetime-local" className={inputCls} value={to} onChange={(e) => setTo(e.target.value)} />}
         </Field>
       </div>
       <fieldset>
-        <legend className="mb-1 text-sm font-medium">Technician</legend>
-        {!window && <p className="text-sm text-slate-500">Pick a time window to see eligibility.</p>}
+        <legend className="mb-1 text-sm font-medium">{t("Technician")}</legend>
+        {!window && <p className="text-sm text-slate-500">{t("Pick a time window to see eligibility.")}</p>}
         <ErrorBanner error={cands.error} />
         <ul className="max-h-64 space-y-1 overflow-auto">
           {cands.data?.map((c) => (
@@ -312,9 +313,9 @@ function AssignForm({ req, reschedule, onDone }: { req: RequestDetail; reschedul
               <label className="flex cursor-pointer items-start gap-2 rounded border border-slate-200 p-2 text-sm has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-50">
                 <input type="radio" name="tech" value={c.technician_id} checked={tech === c.technician_id} onChange={() => setTech(c.technician_id)} />
                 <span className="flex-1">
-                  <span className="font-medium">{c.name}</span> {c.eligible ? <span className="text-emerald-700">✓ eligible</span> : <span className="text-red-700">✗ not eligible</span>}
+                  <span className="font-medium">{c.name}</span> {c.eligible ? <span className="text-emerald-700">{t("✓ eligible")}</span> : <span className="text-red-700">{t("✗ not eligible")}</span>}
                   <span className="block text-xs text-slate-600">
-                    Skills: {c.skills.join(", ") || "—"} · {c.active_assignments} active jobs · {c.booked_minutes_that_day} min booked that day
+                    {t("Skills:")} {c.skills.join(", ") || "—"} · {c.active_assignments} {t("active jobs ·")} {c.booked_minutes_that_day} {t("min booked that day")}
                   </span>
                   {!c.eligible && <span className="block text-xs text-red-700">{c.reasons.map(label).join(", ")}{c.missing_skills.length ? ` (missing: ${c.missing_skills.join(", ")})` : ""}</span>}
                 </span>
@@ -324,15 +325,15 @@ function AssignForm({ req, reschedule, onDone }: { req: RequestDetail; reschedul
         </ul>
       </fieldset>
       {reschedule && (
-        <Field label="Reason (optional)">{(p) => <input {...p} className={inputCls} value={reason} onChange={(e) => setReason(e.target.value)} />}</Field>
+        <Field label={t("Reason (optional)")}>{(p) => <input {...p} className={inputCls} value={reason} onChange={(e) => setReason(e.target.value)} />}</Field>
       )}
-      {chosen && !chosen.eligible && <p className="text-sm text-red-700">The selected technician is not eligible; the server will reject this assignment.</p>}
+      {chosen && !chosen.eligible && <p className="text-sm text-red-700">{t("The selected technician is not eligible; the server will reject this assignment.")}</p>}
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" onClick={onDone}>
-          Back
+          {t("Back")}
         </Button>
         <Button type="submit" pending={save.isPending} disabled={!window || !tech}>
-          {reschedule ? "Reschedule" : "Assign"}
+          {reschedule ? t("Reschedule") : t("Assign")}
         </Button>
       </div>
     </form>

@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
@@ -36,12 +37,12 @@ function RequesterAccessForm({ property, onDone }: { property: Property; onDone:
   };
   return (
     <div className="space-y-3">
-      <p className="text-sm text-slate-600">Only checked requesters can file new requests for {property.name}. Existing requests are not affected.</p>
+      <p className="text-sm text-slate-600">{t("Only checked requesters can file new requests for")} {property.name}{t(". Existing requests are not affected.")}</p>
       <ErrorBanner error={q.error ?? save.error} />
       {!q.data ? (
         <Spinner />
       ) : q.data.length === 0 ? (
-        <Empty>This organization has no active requesters.</Empty>
+        <Empty>{t("This organization has no active requesters.")}</Empty>
       ) : (
         <ul className="max-h-72 space-y-1 overflow-auto">
           {q.data.map((r) => (
@@ -58,10 +59,10 @@ function RequesterAccessForm({ property, onDone }: { property: Property; onDone:
       )}
       <div className="flex justify-end gap-2">
         <Button variant="ghost" onClick={onDone}>
-          Cancel
+          {t("Cancel")}
         </Button>
         <Button pending={save.isPending} disabled={!q.data} onClick={() => save.mutate()}>
-          Save access
+          {t("Save access")}
         </Button>
       </div>
     </div>
@@ -88,13 +89,13 @@ function PropertyForm({ initial, onDone }: { initial: Property | null; onDone: (
       }}
     >
       <ErrorBanner error={Object.keys(errs).length ? null : save.error} />
-      <Field label="Name" error={errs.name}>{(p) => <input {...p} required className={inputCls} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />}</Field>
-      <Field label="Address" error={errs.address}>{(p) => <input {...p} required className={inputCls} value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} />}</Field>
-      <Field label="Contact instructions (optional)">
+      <Field label={t("Name")} error={errs.name}>{(p) => <input {...p} required className={inputCls} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />}</Field>
+      <Field label={t("Address")} error={errs.address}>{(p) => <input {...p} required className={inputCls} value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} />}</Field>
+      <Field label={t("Contact instructions (optional)")}>
         {(p) => <textarea {...p} rows={2} className={inputCls} value={f.contact_instructions} onChange={(e) => setF({ ...f, contact_instructions: e.target.value })} />}
       </Field>
       <Button type="submit" pending={save.isPending} disabled={!f.name.trim() || f.address.trim().length < 3}>
-        Save
+        {t("Save")}
       </Button>
     </form>
   );
@@ -142,11 +143,11 @@ function AssetForm({ property, initial, onDone }: { property: Property; initial:
       <div className="sm:col-span-2">
         <ErrorBanner error={Object.keys(errs).length ? null : save.error} />
       </div>
-      <Field label="Code" error={errs.code} hint="Unique in the organization; letters, digits, . _ -">
+      <Field label={t("Code")} error={errs.code} hint={t("Unique in the organization; letters, digits, . _ -")}>
         {(p) => <input {...p} disabled={!!initial} className={inputCls} value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} />}
       </Field>
-      <Field label="Name" error={errs.name}>{(p) => <input {...p} className={inputCls} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />}</Field>
-      <Field label="Category">
+      <Field label={t("Name")} error={errs.name}>{(p) => <input {...p} className={inputCls} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />}</Field>
+      <Field label={t("Category")}>
         {(p) => (
           <select {...p} className={inputCls} value={f.category_id} onChange={(e) => setF({ ...f, category_id: e.target.value })}>
             <option value="">—</option>
@@ -158,10 +159,10 @@ function AssetForm({ property, initial, onDone }: { property: Property; initial:
           </select>
         )}
       </Field>
-      <Field label="Type">{(p) => <input {...p} className={inputCls} value={f.asset_type} onChange={(e) => setF({ ...f, asset_type: e.target.value })} />}</Field>
-      <Field label="Serial number">{(p) => <input {...p} className={inputCls} value={f.serial_number} onChange={(e) => setF({ ...f, serial_number: e.target.value })} />}</Field>
-      <Field label="Installed on">{(p) => <input {...p} type="date" className={inputCls} value={f.installed_on} onChange={(e) => setF({ ...f, installed_on: e.target.value })} />}</Field>
-      <Field label="Status" hint="Retiring is permanent and stops maintenance plans">
+      <Field label={t("Type")}>{(p) => <input {...p} className={inputCls} value={f.asset_type} onChange={(e) => setF({ ...f, asset_type: e.target.value })} />}</Field>
+      <Field label={t("Serial number")}>{(p) => <input {...p} className={inputCls} value={f.serial_number} onChange={(e) => setF({ ...f, serial_number: e.target.value })} />}</Field>
+      <Field label={t("Installed on")}>{(p) => <input {...p} type="date" className={inputCls} value={f.installed_on} onChange={(e) => setF({ ...f, installed_on: e.target.value })} />}</Field>
+      <Field label={t("Status")} hint={t("Retiring is permanent and stops maintenance plans")}>
         {(p) => (
           <select {...p} className={inputCls} value={f.status} disabled={initial?.status === "RETIRED"} onChange={(e) => setF({ ...f, status: e.target.value as AssetStatus })}>
             {(["ACTIVE", "OUT_OF_SERVICE", "RETIRED"] as AssetStatus[]).map((s) => (
@@ -172,11 +173,11 @@ function AssetForm({ property, initial, onDone }: { property: Property; initial:
           </select>
         )}
       </Field>
-      <Field label="Notes">{(p) => <input {...p} className={inputCls} value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} />}</Field>
-      {confirmRetire && <p className="rounded bg-amber-50 p-2 text-sm text-amber-900 sm:col-span-2">⚠ Retiring cannot be undone. Press Save again to confirm.</p>}
+      <Field label={t("Notes")}>{(p) => <input {...p} className={inputCls} value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} />}</Field>
+      {confirmRetire && <p className="rounded bg-amber-50 p-2 text-sm text-amber-900 sm:col-span-2">{t("⚠ Retiring cannot be undone. Press Save again to confirm.")}</p>}
       <div className="sm:col-span-2">
         <Button type="submit" variant={confirmRetire ? "danger" : "primary"} pending={save.isPending} disabled={!f.code || !f.name}>
-          {confirmRetire ? "Confirm retire & save" : "Save"}
+          {confirmRetire ? t("Confirm retire & save") : t("Save")}
         </Button>
       </div>
     </form>
@@ -189,7 +190,7 @@ function Assets({ property }: { property: Property }) {
   return (
     <div className="mt-2">
       <ErrorBanner error={q.error} />
-      {q.data && q.data.items.length === 0 && <p className="text-sm text-slate-500">No assets.</p>}
+      {q.data && q.data.items.length === 0 && <p className="text-sm text-slate-500">{t("No assets.")}</p>}
       <ul className="space-y-1">
         {q.data?.items.map((a) => (
           <li key={a.id} className={cx("flex flex-wrap items-center justify-between gap-2 rounded border border-slate-200 p-2 text-sm", a.status === "RETIRED" && "opacity-60")}>
@@ -198,20 +199,20 @@ function Assets({ property }: { property: Property }) {
             </span>
             <span className="flex gap-2">
               <Link className="text-indigo-700 underline-offset-2 hover:underline" href={`/assets/${a.id}`}>
-                History
+                {t("History")}
               </Link>
               <Button variant="ghost" onClick={() => setEdit(a)}>
-                Edit
+                {t("Edit")}
               </Button>
             </span>
           </li>
         ))}
       </ul>
       <Button variant="secondary" className="mt-2" onClick={() => setEdit("new")}>
-        + Add asset
+        {t("+ Add asset")}
       </Button>
       {edit && (
-        <Modal open title={edit === "new" ? `New asset at ${property.name}` : `Edit ${edit.code}`} onClose={() => setEdit(null)}>
+        <Modal open title={edit === "new" ? t("New asset at {name}", { name: property.name }) : t("Edit {name}", { name: edit.code })} onClose={() => setEdit(null)}>
           <AssetForm property={property} initial={edit === "new" ? null : edit} onDone={() => setEdit(null)} />
         </Modal>
       )}
@@ -233,15 +234,15 @@ export default function PropertiesPage() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold">Properties & assets</h1>
-        <Button onClick={() => setEdit("new")}>+ New property</Button>
+        <h1 className="text-2xl font-semibold">{t("Properties & assets")}</h1>
+        <Button onClick={() => setEdit("new")}>{t("+ New property")}</Button>
       </div>
-      <Field label="Search properties">{(p) => <input {...p} type="search" className={cx(inputCls, "max-w-sm")} value={q} onChange={(e) => (setQ(e.target.value), setPage(1))} />}</Field>
+      <Field label={t("Search properties")}>{(p) => <input {...p} type="search" className={cx(inputCls, "max-w-sm")} value={q} onChange={(e) => (setQ(e.target.value), setPage(1))} />}</Field>
       <ErrorBanner error={list.error} />
       {!list.data ? (
         <Spinner />
       ) : list.data.items.length === 0 ? (
-        <Empty>No properties found.</Empty>
+        <Empty>{t("No properties found.")}</Empty>
       ) : (
         <Card>
           <ul className="divide-y divide-slate-100">
@@ -256,10 +257,10 @@ export default function PropertiesPage() {
                   </button>
                   <span className="flex gap-2">
                     <Button variant="ghost" onClick={() => setAccess(p)}>
-                      Requester access
+                      {t("Requester access")}
                     </Button>
                     <Button variant="ghost" onClick={() => setEdit(p)}>
-                      Edit
+                      {t("Edit")}
                     </Button>
                   </span>
                 </div>
@@ -271,12 +272,12 @@ export default function PropertiesPage() {
         </Card>
       )}
       {access && (
-        <Modal open title={`Requester access: ${access.name}`} onClose={() => setAccess(null)}>
+        <Modal open title={t("Requester access: {name}", { name: access.name })} onClose={() => setAccess(null)}>
           <RequesterAccessForm property={access} onDone={() => setAccess(null)} />
         </Modal>
       )}
       {edit && (
-        <Modal open title={edit === "new" ? "New property" : `Edit ${edit.name}`} onClose={() => setEdit(null)}>
+        <Modal open title={edit === "new" ? t("New property") : t("Edit {name}", { name: edit.name })} onClose={() => setEdit(null)}>
           <PropertyForm initial={edit === "new" ? null : edit} onDone={() => setEdit(null)} />
         </Modal>
       )}

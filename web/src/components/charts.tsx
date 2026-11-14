@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { useState } from "react";
 
 const C1 = "#4338ca";
@@ -27,17 +28,17 @@ export function DailyChart({
     <figure>
       <figcaption className="mb-2 flex flex-wrap items-center gap-4 text-xs text-slate-600">
         <span>
-          Daily new and completed requests, {range} ({unit})
+          {t("Daily new and completed requests,")} {range} ({unit})
         </span>
         <span className="flex items-center gap-1">
-          <span className="inline-block h-3 w-3" style={{ background: C1 }} /> New
+          <span className="inline-block h-3 w-3" style={{ background: C1 }} /> {t("New")}
         </span>
         <span className="flex items-center gap-1">
-          <span className="inline-block h-3 w-3 bg-[repeating-linear-gradient(45deg,#059669_0,#059669_2px,#a7f3d0_2px,#a7f3d0_4px)]" /> Completed
+          <span className="inline-block h-3 w-3 bg-[repeating-linear-gradient(45deg,#059669_0,#059669_2px,#a7f3d0_2px,#a7f3d0_4px)]" /> {t("Completed")}
         </span>
       </figcaption>
       <div className="relative overflow-x-auto">
-        <svg viewBox={`0 0 ${w} ${h}`} className="h-52 w-full min-w-[480px]" role="img" aria-label={`Bar chart: daily new and completed requests, ${range}`}>
+        <svg viewBox={`0 0 ${w} ${h}`} className="h-52 w-full min-w-[480px]" role="img" aria-label={t("Bar chart: daily new and completed requests, {range}", { range })}>
           <defs>
             <pattern id="hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
               <rect width="4" height="4" fill="#a7f3d0" />
@@ -79,19 +80,19 @@ export function DailyChart({
         {hp && (
           <div role="tooltip" className="pointer-events-none absolute right-2 top-2 rounded border border-slate-200 bg-white p-2 text-xs shadow">
             <p className="font-semibold">{hp.date}</p>
-            <p>New: {hp.created} requests</p>
-            <p>Completed: {hp.completed} requests</p>
+            <p>{t("New:")} {hp.created} {t("requests")}</p>
+            <p>{t("Completed:")} {hp.completed} {t("requests")}</p>
           </div>
         )}
       </div>
       <details className="mt-2 text-xs">
-        <summary className="cursor-pointer text-slate-600">Show data table</summary>
+        <summary className="cursor-pointer text-slate-600">{t("Show data table")}</summary>
         <table className="mt-2 w-full text-left">
           <thead>
             <tr>
-              <th>Date</th>
-              <th>New</th>
-              <th>Completed</th>
+              <th>{t("Date")}</th>
+              <th>{t("New")}</th>
+              <th>{t("Completed")}</th>
             </tr>
           </thead>
           <tbody>
@@ -121,7 +122,7 @@ export function HBarChart({ slices, title }: { slices: { key: string; label: str
             <div className="flex justify-between">
               <span>{s.label}</span>
               <span className="tabular-nums text-slate-600">
-                {s.count} req · {total ? Math.round((s.count / total) * 100) : 0}%
+                {s.count} {t("req ·")} {total ? Math.round((s.count / total) * 100) : 0}%
               </span>
             </div>
             <div className="h-3 rounded bg-slate-100" aria-hidden>

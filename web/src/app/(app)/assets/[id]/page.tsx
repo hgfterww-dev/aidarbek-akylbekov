@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -23,7 +24,7 @@ function RequestRow({ r }: { r: RequestItem }) {
         <StatusBadge status={r.status} />
         <PriorityBadge priority={r.priority} />
         <SlaBadge sla={r.sla} terminal={TERMINAL.has(r.status)} />
-        <span className="text-slate-500">{r.technician?.name ?? "Unassigned"} · {dateTime(r.created_at, tz)}</span>
+        <span className="text-slate-500">{r.technician?.name ?? t("Unassigned")} · {dateTime(r.created_at, tz)}</span>
       </span>
     </li>
   );
@@ -38,12 +39,12 @@ function Entry({ e, currency }: { e: ServiceEntry; currency: string }) {
         <Link className="text-indigo-700 underline-offset-2 hover:underline" href={`/requests/${e.request_id}`}>
           #{e.number} {e.title}
         </Link>{" "}
-        · {e.technician_name ?? "Unknown technician"} · {label(e.status)}
+        · {e.technician_name ?? t("Unknown technician")} · {label(e.status)}
       </p>
-      <p className="text-slate-700">Outcome: {e.outcome}</p>
+      <p className="text-slate-700">{t("Outcome:")} {e.outcome}</p>
       {e.materials.length > 0 && (
         <p className="text-slate-600">
-          Materials: {e.materials.map((m) => `${m.quantity} ${m.unit} ${m.item_name} (${money(m.total, currency)})`).join(", ")} — total{" "}
+          {t("Materials:")} {e.materials.map((m) => `${m.quantity} ${m.unit} ${m.item_name} (${money(m.total, currency)})`).join(", ")} {t("— total")}{" "}
           {money(e.materials_total, currency)}
         </p>
       )}
@@ -65,9 +66,9 @@ export default function AssetPage() {
 
   if (q.error instanceof ApiError && (q.error.status === 404 || q.error.status === 403))
     return (
-      <Card title="Asset not available">
-        <p className="text-sm">It does not exist or you do not have access to its history in this organization.</p>
-        <TextLink href="/properties">Back to properties</TextLink>
+      <Card title={t("Asset not available")}>
+        <p className="text-sm">{t("It does not exist or you do not have access to its history in this organization.")}</p>
+        <TextLink href="/properties">{t("Back to properties")}</TextLink>
       </Card>
     );
   if (!q.data) return q.error ? <ErrorBanner error={q.error} onRetry={() => q.refetch()} /> : <Spinner />;
@@ -88,24 +89,24 @@ export default function AssetPage() {
         {asset.notes && <p className="mt-1 text-sm">{asset.notes}</p>}
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
-        <Stat label="Open work" value={open_requests.length} hint="Requests not yet completed" />
+        <Stat label={t("Open work")} value={open_requests.length} hint={t("Requests not yet completed")} />
         <Stat
-          label="Last completed service"
-          value={last_completed ? dateTime(last_completed.serviced_at, tz) : "Never"}
+          label={t("Last completed service")}
+          value={last_completed ? dateTime(last_completed.serviced_at, tz) : t("Never")}
           hint={last_completed ? `#${last_completed.number} by ${last_completed.technician_name ?? "unknown"}` : undefined}
         />
         <Stat
-          label="Next preventive maintenance"
-          value={next_maintenance ? next_maintenance.occurrence_date : "None scheduled"}
+          label={t("Next preventive maintenance")}
+          value={next_maintenance ? next_maintenance.occurrence_date : t("None scheduled")}
           hint={next_maintenance?.title}
         />
       </div>
-      <Card title="Current open work">
-        {open_requests.length === 0 ? <Empty>No open requests for this asset.</Empty> : <ul className="divide-y divide-slate-100">{open_requests.map((r) => <RequestRow key={r.id} r={r} />)}</ul>}
+      <Card title={t("Current open work")}>
+        {open_requests.length === 0 ? <Empty>{t("No open requests for this asset.")}</Empty> : <ul className="divide-y divide-slate-100">{open_requests.map((r) => <RequestRow key={r.id} r={r} />)}</ul>}
       </Card>
-      <Card title="Service history">
+      <Card title={t("Service history")}>
         {history.length === 0 ? (
-          <Empty>No completed service yet.</Empty>
+          <Empty>{t("No completed service yet.")}</Empty>
         ) : (
           <ul className="divide-y divide-slate-100">
             {history.map((e) => (
@@ -115,7 +116,7 @@ export default function AssetPage() {
         )}
       </Card>
       <Card title={`All requests (${requests.length})`}>
-        {requests.length === 0 ? <Empty>No requests for this asset.</Empty> : <ul className="divide-y divide-slate-100">{requests.map((r) => <RequestRow key={r.id} r={r} />)}</ul>}
+        {requests.length === 0 ? <Empty>{t("No requests for this asset.")}</Empty> : <ul className="divide-y divide-slate-100">{requests.map((r) => <RequestRow key={r.id} r={r} />)}</ul>}
       </Card>
     </div>
   );

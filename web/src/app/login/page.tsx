@@ -1,5 +1,6 @@
 "use client";
 
+import { LangSwitch, t } from "@/lib/i18n";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { Button, ErrorBanner, Field, inputCls } from "@/components/ui";
@@ -36,16 +37,16 @@ export default function LoginPage() {
     <main className="flex min-h-screen items-center justify-center p-4">
       <form onSubmit={submit} className="w-full max-w-sm space-y-4 rounded-lg border border-slate-200 bg-white p-6 shadow-sm" noValidate>
         <div>
-          <h1 className="text-2xl font-semibold">FixFlow</h1>
-          <p className="text-sm text-slate-600">Sign in to your organization</p>
+          <h1 className="text-2xl font-semibold">{t("FixFlow")}</h1>
+          <p className="text-sm text-slate-600">{t("Sign in to your organization")}</p>
         </div>
         <ErrorBanner error={error} />
-        <Field label="Email">
+        <Field label={t("Email")}>
           {(p) => (
             <input {...p} className={inputCls} type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
           )}
         </Field>
-        <Field label="Password">
+        <Field label={t("Password")}>
           {(p) => (
             <input
               {...p}
@@ -59,9 +60,10 @@ export default function LoginPage() {
           )}
         </Field>
         <Button type="submit" className="w-full" pending={pending} disabled={!email || !password}>
-          Sign in
+          {t("Sign in")}
         </Button>
-        <p className="text-xs text-slate-500">Demo accounts: see README (password FixFlow-demo-2026, disposable).</p>
+        <p className="text-xs text-slate-500">{t("Demo accounts: see README (password FixFlow-demo-2026, disposable).")}</p>
+        <LangSwitch />
       </form>
     </main>
   );

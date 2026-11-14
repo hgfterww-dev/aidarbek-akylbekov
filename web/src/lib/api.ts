@@ -1,3 +1,5 @@
+import { t } from "./i18n";
+
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -53,7 +55,7 @@ export async function api<T>(
   try {
     res = await fetch(`/api/v1${path}`, { method, headers, body, credentials: "same-origin", cache: "no-store" });
   } catch {
-    throw new ApiError(0, "network_error", "Cannot reach the server. Check your connection and try again.");
+    throw new ApiError(0, "network_error", t("Cannot reach the server. Check your connection and try again."));
   }
   if (res.status === 204) return undefined as T;
   const data: unknown = await res.json().catch(() => null);
@@ -67,10 +69,11 @@ export async function api<T>(
 export function errorText(e: unknown): string {
   if (e instanceof ApiError) {
     const d = e.details as { reasons?: string[]; field?: string } | Array<{ loc: string[]; msg: string }> | null;
-    if (Array.isArray(d)) return `${e.message}: ${d.map((x) => `${x.loc.slice(1).join(".")} — ${x.msg}`).join("; ")}`;
-    if (d && "reasons" in d && d.reasons) return `${e.message}: ${d.reasons.join(", ").replaceAll("_", " ")}`;
-    if (d && "field" in d && d.field) return `${e.message} (${d.field})`;
-    return e.message;
+    const message = t(e.message);
+    if (Array.isArray(d)) return `${message}: ${d.map((x) => `${x.loc.slice(1).join(".")} — ${x.msg}`).join("; ")}`;
+    if (d && "reasons" in d && d.reasons) return `${message}: ${d.reasons.map((r) => t(r.replaceAll("_", " "))).join(", ")}`;
+    if (d && "field" in d && d.field) return `${message} (${d.field})`;
+    return message;
   }
   return e instanceof Error ? e.message : "Unexpected error";
 }

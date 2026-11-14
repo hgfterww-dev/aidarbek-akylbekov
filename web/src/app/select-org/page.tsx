@@ -1,5 +1,6 @@
 "use client";
 
+import { LangSwitch, t } from "@/lib/i18n";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button, ErrorBanner, Spinner } from "@/components/ui";
@@ -33,12 +34,15 @@ export default function SelectOrgPage() {
   return (
     <main className="flex min-h-screen items-center justify-center p-4">
       <div className="w-full max-w-md space-y-4 rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
-        <h1 className="text-xl font-semibold">Choose an organization</h1>
+        <div className="flex items-center justify-between gap-2">
+          <h1 className="text-xl font-semibold">{t("Choose an organization")}</h1>
+          <LangSwitch />
+        </div>
         <p className="text-sm text-slate-600">
-          Signed in as {me.user.full_name}. Your role and data depend on the organization you choose.
+          {t("Signed in as")} {me.user.full_name}{t(". Your role and data depend on the organization you choose.")}
         </p>
         <ErrorBanner error={error} />
-        {me.memberships.length === 0 && <p className="text-sm">You have no active memberships.</p>}
+        {me.memberships.length === 0 && <p className="text-sm">{t("You have no active memberships.")}</p>}
         <ul className="space-y-2">
           {me.memberships.map((m) => (
             <li key={m.organization_id}>
@@ -56,7 +60,7 @@ export default function SelectOrgPage() {
           ))}
         </ul>
         <Button variant="ghost" onClick={() => logout().then(() => router.replace("/login"))}>
-          Sign out
+          {t("Sign out")}
         </Button>
       </div>
     </main>

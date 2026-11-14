@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
@@ -30,45 +31,45 @@ export default function SchedulePage() {
     queryFn: () => api<ScheduleItem[]>(`/schedule${qs({ from, to, technician_id: tech })}`),
   });
   const people = isStaff
-    ? (techs.data ?? []).filter((t) => !tech || t.technician_id === tech).map((t) => ({ id: t.technician_id, name: t.name }))
+    ? (techs.data ?? []).filter((x) => !tech || x.technician_id === tech).map((x) => ({ id: x.technician_id, name: x.name }))
     : Array.from(new Map((q.data ?? []).map((i) => [i.technician_id, { id: i.technician_id, name: i.technician_name }])).values());
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">Schedule</h1>
+      <h1 className="text-2xl font-semibold">{t("Schedule")}</h1>
       <Card>
         <div className="flex flex-wrap items-end gap-3">
-          <Field label="Start date">{(p) => <input {...p} type="date" className={inputCls} value={day} onChange={(e) => e.target.value && setDay(e.target.value)} />}</Field>
-          <div className="flex gap-1" role="group" aria-label="View">
+          <Field label={t("Start date")}>{(p) => <input {...p} type="date" className={inputCls} value={day} onChange={(e) => e.target.value && setDay(e.target.value)} />}</Field>
+          <div className="flex gap-1" role="group" aria-label={t("View")}>
             <Button variant={view === "day" ? "primary" : "secondary"} aria-pressed={view === "day"} onClick={() => setView("day")}>
-              Day
+              {t("Day")}
             </Button>
             <Button variant={view === "week" ? "primary" : "secondary"} aria-pressed={view === "week"} onClick={() => setView("week")}>
-              Week
+              {t("Week")}
             </Button>
           </div>
           <Button variant="secondary" onClick={() => setDay(addDays(day, view === "day" ? -1 : -7))}>
-            ← Earlier
+            {t("← Earlier")}
           </Button>
           <Button variant="secondary" onClick={() => setDay(addDays(day, view === "day" ? 1 : 7))}>
-            Later →
+            {t("Later →")}
           </Button>
-          {isStaff && <Field label="Technician">{(p) => <TechnicianSelect id={p.id} value={tech} onChange={setTech} />}</Field>}
+          {isStaff && <Field label={t("Technician")}>{(p) => <TechnicianSelect id={p.id} value={tech} onChange={setTech} />}</Field>}
         </div>
       </Card>
       <ErrorBanner error={q.error} onRetry={() => q.refetch()} />
       {!q.data ? (
         <Spinner />
       ) : people.length === 0 ? (
-        <Empty>No assignments in this period.</Empty>
+        <Empty>{t("No assignments in this period.")}</Empty>
       ) : (
         <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
           <table className="w-full min-w-[720px] border-collapse text-sm">
-            <caption className="sr-only">Assignments per technician and day ({tz})</caption>
+            <caption className="sr-only">{t("Assignments per technician and day (")}{tz})</caption>
             <thead>
               <tr>
                 <th scope="col" className="w-40 border-b border-slate-200 p-2 text-left">
-                  Technician
+                  {t("Technician")}
                 </th>
                 {days.map((d) => (
                   <th key={d} scope="col" className="border-b border-l border-slate-200 p-2 text-left">
@@ -102,7 +103,7 @@ export default function SchedulePage() {
                                 </span>{" "}
                                 #{i.request_number} {i.title}
                                 <span className="mt-0.5 block">
-                                  <StatusBadge status={i.request_status} /> {i.conflict && <strong className="text-red-700">⚠ Conflict</strong>}
+                                  <StatusBadge status={i.request_status} /> {i.conflict && <strong className="text-red-700">{t("⚠ Conflict")}</strong>}
                                 </span>
                               </Link>
                             </li>

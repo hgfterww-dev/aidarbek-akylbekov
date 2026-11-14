@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useCategories, useTechnicians, type TechOption } from "@/components/filters";
@@ -17,20 +18,20 @@ const ROLES: Role[] = ["REQUESTER", "DISPATCHER", "ADMIN", "TECHNICIAN"];
 export default function AdminPage() {
   const { role } = useAuth();
   const [tab, setTab] = useState<Tab>("Settings");
-  if (role !== "ADMIN") return <Empty>Administration is available to organization admins only.</Empty>;
+  if (role !== "ADMIN") return <Empty>{t("Administration is available to organization admins only.")}</Empty>;
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">Administration</h1>
-      <div role="tablist" aria-label="Administration sections" className="flex flex-wrap gap-1 border-b border-slate-200">
-        {TABS.map((t) => (
+      <h1 className="text-2xl font-semibold">{t("Administration")}</h1>
+      <div role="tablist" aria-label={t("Administration sections")} className="flex flex-wrap gap-1 border-b border-slate-200">
+        {TABS.map((tb) => (
           <button
-            key={t}
+            key={tb}
             role="tab"
-            aria-selected={tab === t}
-            className={cx("rounded-t px-3 py-2 text-sm", tab === t ? "border border-b-white border-slate-200 bg-white font-semibold" : "text-slate-600 hover:bg-slate-100")}
-            onClick={() => setTab(t)}
+            aria-selected={tab === tb}
+            className={cx("rounded-t px-3 py-2 text-sm", tab === tb ? "border border-b-white border-slate-200 bg-white font-semibold" : "text-slate-600 hover:bg-slate-100")}
+            onClick={() => setTab(tb)}
           >
-            {t}
+            {t(tb)}
           </button>
         ))}
       </div>
@@ -60,7 +61,7 @@ function SettingsTab() {
   if (!q.data) return <Spinner />;
   const v = f ?? { name: q.data.name, timezone: q.data.timezone };
   return (
-    <Card title="Organization settings">
+    <Card title={t("Organization settings")}>
       <form
         className="grid max-w-xl gap-3"
         onSubmit={(e) => {
@@ -69,15 +70,15 @@ function SettingsTab() {
         }}
       >
         <ErrorBanner error={save.error} />
-        <Field label="Name">{(p) => <input {...p} className={inputCls} value={v.name} onChange={(e) => setF({ ...v, name: e.target.value })} />}</Field>
-        <Field label="Timezone (IANA)" hint="Used to display times and compute business hours, e.g. Asia/Bishkek">
+        <Field label={t("Name")}>{(p) => <input {...p} className={inputCls} value={v.name} onChange={(e) => setF({ ...v, name: e.target.value })} />}</Field>
+        <Field label={t("Timezone (IANA)")} hint={t("Used to display times and compute business hours, e.g. Asia/Bishkek")}>
           {(p) => <input {...p} className={inputCls} value={v.timezone} onChange={(e) => setF({ ...v, timezone: e.target.value })} />}
         </Field>
-        <p className="text-sm text-slate-600">Currency: {q.data.currency} (fixed) · Slug: {q.data.slug}</p>
+        <p className="text-sm text-slate-600">{t("Currency:")} {q.data.currency} {t("(fixed) · Slug:")} {q.data.slug}</p>
         <Button type="submit" pending={save.isPending} disabled={!f}>
-          Save settings
+          {t("Save settings")}
         </Button>
-        {save.isSuccess && <p role="status" className="text-sm text-emerald-700">Saved.</p>}
+        {save.isSuccess && <p role="status" className="text-sm text-emerald-700">{t("Saved.")}</p>}
       </form>
     </Card>
   );
@@ -111,7 +112,7 @@ function StaffTab() {
   });
   const errs = fieldErrors(add.error);
   return (
-    <Card title="Staff & roles" actions={<Button onClick={() => setAdding(true)}>+ Add member</Button>}>
+    <Card title={t("Staff & roles")} actions={<Button onClick={() => setAdding(true)}>{t("+ Add member")}</Button>}>
       <ErrorBanner error={staff.error ?? patch.error} />
       {!staff.data ? (
         <Spinner />
@@ -120,10 +121,10 @@ function StaffTab() {
           <table className="w-full min-w-[560px] text-left text-sm">
             <thead className="text-xs text-slate-500">
               <tr>
-                <th className="py-1">Name</th>
-                <th>Email</th>
-                <th>Role</th>
-                <th>Status</th>
+                <th className="py-1">{t("Name")}</th>
+                <th>{t("Email")}</th>
+                <th>{t("Role")}</th>
+                <th>{t("Status")}</th>
                 <th />
               </tr>
             </thead>
@@ -136,7 +137,7 @@ function StaffTab() {
                     <td>{s.email}</td>
                     <td>
                       <select
-                        aria-label={`Role of ${s.full_name}`}
+                        aria-label={t("Role of {name}", { name: s.full_name })}
                         className={cx(inputCls, "w-auto py-1")}
                         value={s.role}
                         disabled={self || patch.isPending}
@@ -149,19 +150,19 @@ function StaffTab() {
                         ))}
                       </select>
                     </td>
-                    <td>{s.is_active ? "Active" : "Deactivated"}</td>
+                    <td>{s.is_active ? t("Active") : t("Deactivated")}</td>
                     <td className="text-right">
                       {!self &&
                         (s.is_active ? (
                           <Button variant="ghost" onClick={() => setConfirm(s)}>
-                            Deactivate
+                            {t("Deactivate")}
                           </Button>
                         ) : (
                           <Button variant="ghost" onClick={() => patch.mutate({ id: s.user_id, body: { is_active: true } })}>
-                            Reactivate
+                            {t("Reactivate")}
                           </Button>
                         ))}
-                      {self && <span className="text-xs text-slate-500">You</span>}
+                      {self && <span className="text-xs text-slate-500">{t("You")}</span>}
                     </td>
                   </tr>
                 );
@@ -172,19 +173,19 @@ function StaffTab() {
       )}
       {confirm && (
         <Modal open title={`Deactivate ${confirm.full_name}?`} onClose={() => setConfirm(null)}>
-          <p className="mb-4 text-sm">They lose access to this organization immediately and their sessions here are revoked. History and attribution are kept.</p>
+          <p className="mb-4 text-sm">{t("They lose access to this organization immediately and their sessions here are revoked. History and attribution are kept.")}</p>
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => setConfirm(null)}>
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button variant="danger" pending={patch.isPending} onClick={() => patch.mutate({ id: confirm.user_id, body: { is_active: false } })}>
-              Deactivate
+              {t("Deactivate")}
             </Button>
           </div>
         </Modal>
       )}
       {adding && (
-        <Modal open title="Add member" onClose={() => setAdding(false)}>
+        <Modal open title={t("Add member")} onClose={() => setAdding(false)}>
           <form
             className="space-y-3"
             onSubmit={(e) => {
@@ -193,9 +194,9 @@ function StaffTab() {
             }}
           >
             <ErrorBanner error={Object.keys(errs).length ? null : add.error} />
-            <Field label="Email" error={errs.email}>{(p) => <input {...p} type="email" className={inputCls} value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />}</Field>
-            <Field label="Full name" error={errs.full_name}>{(p) => <input {...p} className={inputCls} value={f.full_name} onChange={(e) => setF({ ...f, full_name: e.target.value })} />}</Field>
-            <Field label="Role">
+            <Field label={t("Email")} error={errs.email}>{(p) => <input {...p} type="email" className={inputCls} value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />}</Field>
+            <Field label={t("Full name")} error={errs.full_name}>{(p) => <input {...p} className={inputCls} value={f.full_name} onChange={(e) => setF({ ...f, full_name: e.target.value })} />}</Field>
+            <Field label={t("Role")}>
               {(p) => (
                 <select {...p} className={inputCls} value={f.role} onChange={(e) => setF({ ...f, role: e.target.value as Role })}>
                   {ROLES.map((r) => (
@@ -206,11 +207,11 @@ function StaffTab() {
                 </select>
               )}
             </Field>
-            <Field label="Initial password" hint="Needed only for new accounts; at least 10 characters" error={errs.password}>
+            <Field label={t("Initial password")} hint={t("Needed only for new accounts; at least 10 characters")} error={errs.password}>
               {(p) => <input {...p} type="password" autoComplete="new-password" className={inputCls} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />}
             </Field>
             <Button type="submit" pending={add.isPending} disabled={!f.email || !f.full_name}>
-              Add
+              {t("Add")}
             </Button>
           </form>
         </Modal>
@@ -228,27 +229,27 @@ function CategoriesTab() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["categories"] }),
   });
   return (
-    <Card title="Service categories" actions={<Button onClick={() => setEdit("new")}>+ New category</Button>}>
+    <Card title={t("Service categories")} actions={<Button onClick={() => setEdit("new")}>{t("+ New category")}</Button>}>
       <ErrorBanner error={cats.error ?? toggle.error} />
       <ul className="divide-y divide-slate-100">
         {cats.data?.map((c) => (
           <li key={c.id} className={cx("flex flex-wrap items-center justify-between gap-2 py-2 text-sm", !c.is_enabled && "opacity-60")}>
             <span>
-              <strong>{c.name}</strong> · skills: {c.required_skills.join(", ") || "none"} · {c.default_duration_minutes} min {!c.is_enabled && "· Disabled"}
+              <strong>{c.name}</strong> {t("· skills:")} {c.required_skills.join(", ") || "none"} · {c.default_duration_minutes} {t("min")} {!c.is_enabled && "· Disabled"}
             </span>
             <span className="flex gap-1">
               <Button variant="ghost" onClick={() => setEdit(c)}>
-                Edit
+                {t("Edit")}
               </Button>
               <Button variant="ghost" pending={toggle.isPending && toggle.variables?.id === c.id} onClick={() => toggle.mutate(c)}>
-                {c.is_enabled ? "Disable" : "Enable"}
+                {c.is_enabled ? t("Disable") : t("Enable")}
               </Button>
             </span>
           </li>
         ))}
       </ul>
       {edit && (
-        <Modal open title={edit === "new" ? "New category" : `Edit ${edit.name}`} onClose={() => setEdit(null)}>
+        <Modal open title={edit === "new" ? t("New category") : t("Edit {name}", { name: edit.name })} onClose={() => setEdit(null)}>
           <CategoryForm initial={edit === "new" ? null : edit} onDone={() => setEdit(null)} />
         </Modal>
       )}
@@ -288,16 +289,16 @@ function CategoryForm({ initial, onDone }: { initial: Category | null; onDone: (
       }}
     >
       <ErrorBanner error={save.error} />
-      <Field label="Name">{(p) => <input {...p} className={inputCls} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />}</Field>
-      <Field label="Description">{(p) => <textarea {...p} rows={2} className={inputCls} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />}</Field>
-      <Field label="Required skills" hint="Comma separated, e.g. plumbing, hvac">
+      <Field label={t("Name")}>{(p) => <input {...p} className={inputCls} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />}</Field>
+      <Field label={t("Description")}>{(p) => <textarea {...p} rows={2} className={inputCls} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />}</Field>
+      <Field label={t("Required skills")} hint={t("Comma separated, e.g. plumbing, hvac")}>
         {(p) => <input {...p} className={inputCls} value={f.skills} onChange={(e) => setF({ ...f, skills: e.target.value })} />}
       </Field>
-      <Field label="Default duration (minutes, ≥ 30)">
+      <Field label={t("Default duration (minutes, ≥ 30)")}>
         {(p) => <input {...p} type="number" min={30} className={inputCls} value={f.minutes} onChange={(e) => setF({ ...f, minutes: e.target.value })} />}
       </Field>
       <Button type="submit" pending={save.isPending} disabled={!f.name || Number(f.minutes) < 30}>
-        Save
+        {t("Save")}
       </Button>
     </form>
   );
@@ -310,17 +311,17 @@ function TechniciansTab() {
   const [edit, setEdit] = useState<TechFull | null>(null);
   const list = techs.data ?? [];
   return (
-    <Card title="Technicians">
+    <Card title={t("Technicians")}>
       <ErrorBanner error={techs.error} />
       <ul className="divide-y divide-slate-100">
-        {list.map((t) => (
-          <li key={t.technician_id} className={cx("flex flex-wrap items-center justify-between gap-2 py-2 text-sm", !t.is_active && "opacity-60")}>
+        {list.map((tech) => (
+          <li key={tech.technician_id} className={cx("flex flex-wrap items-center justify-between gap-2 py-2 text-sm", !tech.is_active && "opacity-60")}>
             <span>
-              <strong>{t.name}</strong> · skills: {t.skills.join(", ") || "none"} ·{" "}
-              {t.availability.map((a) => `${DAYS[a.weekday]} ${a.start_time.slice(0, 5)}–${a.end_time.slice(0, 5)}`).join(", ") || "no availability"}
+              <strong>{tech.name}</strong> {t("· skills:")} {tech.skills.join(", ") || "none"} ·{" "}
+              {tech.availability.map((a) => `${t(DAYS[a.weekday])} ${a.start_time.slice(0, 5)}–${a.end_time.slice(0, 5)}`).join(", ") || t("no availability")}
             </span>
-            <Button variant="ghost" onClick={() => setEdit(t)}>
-              Edit
+            <Button variant="ghost" onClick={() => setEdit(tech)}>
+              {t("Edit")}
             </Button>
           </li>
         ))}
@@ -359,43 +360,43 @@ function TechForm({ tech, onDone }: { tech: TechFull; onDone: () => void }) {
   return (
     <div className="space-y-4">
       <ErrorBanner error={save.error ?? addOff.error} />
-      <Field label="Skills" hint="Comma separated">{(p) => <input {...p} className={inputCls} value={skills} onChange={(e) => setSkills(e.target.value)} />}</Field>
+      <Field label={t("Skills")} hint={t("Comma separated")}>{(p) => <input {...p} className={inputCls} value={skills} onChange={(e) => setSkills(e.target.value)} />}</Field>
       <fieldset className="space-y-2">
-        <legend className="text-sm font-medium">Weekly availability ({tz})</legend>
+        <legend className="text-sm font-medium">{t("Weekly availability (")}{tz})</legend>
         {avail.map((a, i) => (
           <div key={i} className="flex flex-wrap items-center gap-2">
-            <select aria-label="Weekday" className={cx(inputCls, "w-24")} value={a.weekday} onChange={(e) => setAvail(avail.map((x, j) => (i === j ? { ...x, weekday: Number(e.target.value) } : x)))}>
+            <select aria-label={t("Weekday")} className={cx(inputCls, "w-24")} value={a.weekday} onChange={(e) => setAvail(avail.map((x, j) => (i === j ? { ...x, weekday: Number(e.target.value) } : x)))}>
               {DAYS.map((d, n) => (
                 <option key={d} value={n}>
-                  {d}
+                  {t(d)}
                 </option>
               ))}
             </select>
-            <input aria-label="From" type="time" className={cx(inputCls, "w-28")} value={a.start_time} onChange={(e) => setAvail(avail.map((x, j) => (i === j ? { ...x, start_time: e.target.value } : x)))} />
-            <input aria-label="To" type="time" className={cx(inputCls, "w-28")} value={a.end_time} onChange={(e) => setAvail(avail.map((x, j) => (i === j ? { ...x, end_time: e.target.value } : x)))} />
-            <Button variant="ghost" aria-label="Remove interval" onClick={() => setAvail(avail.filter((_, j) => j !== i))}>
+            <input aria-label={t("From")} type="time" className={cx(inputCls, "w-28")} value={a.start_time} onChange={(e) => setAvail(avail.map((x, j) => (i === j ? { ...x, start_time: e.target.value } : x)))} />
+            <input aria-label={t("To")} type="time" className={cx(inputCls, "w-28")} value={a.end_time} onChange={(e) => setAvail(avail.map((x, j) => (i === j ? { ...x, end_time: e.target.value } : x)))} />
+            <Button variant="ghost" aria-label={t("Remove interval")} onClick={() => setAvail(avail.filter((_, j) => j !== i))}>
               ×
             </Button>
           </div>
         ))}
         <Button variant="secondary" onClick={() => setAvail([...avail, { weekday: 0, start_time: "09:00", end_time: "18:00" }])}>
-          + Interval
+          {t("+ Interval")}
         </Button>
       </fieldset>
       <Button pending={save.isPending} onClick={() => save.mutate()}>
-        Save skills & availability
+        {t("Save skills & availability")}
       </Button>
       <fieldset className="space-y-2 border-t border-slate-200 pt-3">
-        <legend className="text-sm font-medium">Add time off</legend>
+        <legend className="text-sm font-medium">{t("Add time off")}</legend>
         <div className="grid gap-2 sm:grid-cols-2">
-          <input aria-label="Time off from" type="datetime-local" className={inputCls} value={off.from} onChange={(e) => setOff({ ...off, from: e.target.value })} />
-          <input aria-label="Time off to" type="datetime-local" className={inputCls} value={off.to} onChange={(e) => setOff({ ...off, to: e.target.value })} />
+          <input aria-label={t("Time off from")} type="datetime-local" className={inputCls} value={off.from} onChange={(e) => setOff({ ...off, from: e.target.value })} />
+          <input aria-label={t("Time off to")} type="datetime-local" className={inputCls} value={off.to} onChange={(e) => setOff({ ...off, to: e.target.value })} />
         </div>
-        <input aria-label="Reason" placeholder="Reason" className={inputCls} value={off.reason} onChange={(e) => setOff({ ...off, reason: e.target.value })} />
+        <input aria-label={t("Reason")} placeholder={t("Reason")} className={inputCls} value={off.reason} onChange={(e) => setOff({ ...off, reason: e.target.value })} />
         <Button variant="secondary" pending={addOff.isPending} disabled={!off.from || !off.to || off.to <= off.from} onClick={() => addOff.mutate()}>
-          Add time off
+          {t("Add time off")}
         </Button>
-        {addOff.isSuccess && <p role="status" className="text-sm text-emerald-700">Time off added.</p>}
+        {addOff.isSuccess && <p role="status" className="text-sm text-emerald-700">{t("Time off added.")}</p>}
       </fieldset>
     </div>
   );
@@ -433,22 +434,22 @@ function HoursTab() {
   const upd = (i: number, patch: object) => setDraft(rows.map((r, j) => (i === j ? { ...r, ...patch } : r)));
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      <Card title="Business hours (SLA calendar)">
+      <Card title={t("Business hours (SLA calendar)")}>
         <ErrorBanner error={hours.error ?? save.error} />
-        <p className="mb-2 text-xs text-slate-500">Days without intervals are closed. Several intervals per day are allowed (e.g. a lunch break).</p>
+        <p className="mb-2 text-xs text-slate-500">{t("Days without intervals are closed. Several intervals per day are allowed (e.g. a lunch break).")}</p>
         <div className="space-y-2">
           {rows.map((r, i) => (
             <div key={i} className="flex flex-wrap items-center gap-2">
-              <select aria-label="Weekday" className={cx(inputCls, "w-24")} value={r.weekday} onChange={(e) => upd(i, { weekday: Number(e.target.value) })}>
+              <select aria-label={t("Weekday")} className={cx(inputCls, "w-24")} value={r.weekday} onChange={(e) => upd(i, { weekday: Number(e.target.value) })}>
                 {DAYS.map((d, n) => (
                   <option key={d} value={n}>
-                    {d}
+                    {t(d)}
                   </option>
                 ))}
               </select>
-              <input aria-label="Opens" type="time" className={cx(inputCls, "w-28")} value={r.opens_at} onChange={(e) => upd(i, { opens_at: e.target.value })} />
-              <input aria-label="Closes" type="time" className={cx(inputCls, "w-28")} value={r.closes_at} onChange={(e) => upd(i, { closes_at: e.target.value })} />
-              <Button variant="ghost" aria-label="Remove interval" onClick={() => setDraft(rows.filter((_, j) => j !== i))}>
+              <input aria-label={t("Opens")} type="time" className={cx(inputCls, "w-28")} value={r.opens_at} onChange={(e) => upd(i, { opens_at: e.target.value })} />
+              <input aria-label={t("Closes")} type="time" className={cx(inputCls, "w-28")} value={r.closes_at} onChange={(e) => upd(i, { closes_at: e.target.value })} />
+              <Button variant="ghost" aria-label={t("Remove interval")} onClick={() => setDraft(rows.filter((_, j) => j !== i))}>
                 ×
               </Button>
             </div>
@@ -456,16 +457,16 @@ function HoursTab() {
         </div>
         <div className="mt-3 flex gap-2">
           <Button variant="secondary" onClick={() => setDraft([...rows, { weekday: 0, opens_at: "09:00", closes_at: "18:00" }])}>
-            + Interval
+            {t("+ Interval")}
           </Button>
           <Button pending={save.isPending} disabled={!draft} onClick={() => save.mutate()}>
-            Save hours
+            {t("Save hours")}
           </Button>
         </div>
       </Card>
-      <Card title="Holidays (SLA time does not advance)">
+      <Card title={t("Holidays (SLA time does not advance)")}>
         <ErrorBanner error={holidays.error ?? addHol.error ?? delHol.error} />
-        {holidays.data?.length === 0 && <p className="text-sm text-slate-500">No holidays.</p>}
+        {holidays.data?.length === 0 && <p className="text-sm text-slate-500">{t("No holidays.")}</p>}
         <ul className="space-y-1 text-sm">
           {holidays.data?.map((h) => (
             <li key={h.id} className="flex items-center justify-between">
@@ -473,7 +474,7 @@ function HoursTab() {
                 {h.day} · {h.name}
               </span>
               <Button variant="ghost" onClick={() => setRemoving(h)}>
-                Remove
+                {t("Remove")}
               </Button>
             </li>
           ))}
@@ -485,24 +486,24 @@ function HoursTab() {
             if (!addHol.isPending) addHol.mutate();
           }}
         >
-          <Field label="Date">{(p) => <input {...p} type="date" className={inputCls} value={hol.day} onChange={(e) => setHol({ ...hol, day: e.target.value })} />}</Field>
-          <Field label="Name">{(p) => <input {...p} className={inputCls} value={hol.name} onChange={(e) => setHol({ ...hol, name: e.target.value })} />}</Field>
+          <Field label={t("Date")}>{(p) => <input {...p} type="date" className={inputCls} value={hol.day} onChange={(e) => setHol({ ...hol, day: e.target.value })} />}</Field>
+          <Field label={t("Name")}>{(p) => <input {...p} className={inputCls} value={hol.name} onChange={(e) => setHol({ ...hol, name: e.target.value })} />}</Field>
           <Button type="submit" pending={addHol.isPending} disabled={!hol.day || !hol.name}>
-            Add
+            {t("Add")}
           </Button>
         </form>
       </Card>
       {removing && (
-        <Modal open title="Remove holiday?" onClose={() => setRemoving(null)}>
+        <Modal open title={t("Remove holiday?")} onClose={() => setRemoving(null)}>
           <p className="mb-4 text-sm">
-            {removing.day} · {removing.name} will count as a normal day for SLA calculations of new deadlines.
+            {removing.day} · {removing.name} {t("will count as a normal day for SLA calculations of new deadlines.")}
           </p>
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => setRemoving(null)}>
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button variant="danger" pending={delHol.isPending} onClick={() => delHol.mutate(removing.id)}>
-              Remove
+              {t("Remove")}
             </Button>
           </div>
         </Modal>
@@ -521,33 +522,33 @@ function AuditTab() {
     placeholderData: keepPreviousData,
   });
   return (
-    <Card title="Audit history">
-      <Field label="Filter by action prefix" hint="e.g. membership., request.status, auth.">
+    <Card title={t("Audit history")}>
+      <Field label={t("Filter by action prefix")} hint={t("e.g. membership., request.status, auth.")}>
         {(p) => <input {...p} className={cx(inputCls, "max-w-sm")} value={action} onChange={(e) => (setAction(e.target.value), setPage(1))} />}
       </Field>
       <ErrorBanner error={q.error} />
       {!q.data ? (
         <Spinner />
       ) : q.data.items.length === 0 ? (
-        <Empty>No events.</Empty>
+        <Empty>{t("No events.")}</Empty>
       ) : (
         <>
           <div className="mt-3 overflow-x-auto">
             <table className="w-full min-w-[640px] text-left text-xs">
               <thead className="text-slate-500">
                 <tr>
-                  <th className="py-1">When</th>
-                  <th>Actor</th>
-                  <th>Action</th>
-                  <th>Target</th>
-                  <th>Change</th>
+                  <th className="py-1">{t("When")}</th>
+                  <th>{t("Actor")}</th>
+                  <th>{t("Action")}</th>
+                  <th>{t("Target")}</th>
+                  <th>{t("Change")}</th>
                 </tr>
               </thead>
               <tbody>
                 {q.data.items.map((e) => (
                   <tr key={e.id} className="border-t border-slate-100 align-top">
                     <td className="whitespace-nowrap py-1">{dateTime(e.at, tz)}</td>
-                    <td>{e.actor_name ?? "System"}</td>
+                    <td>{e.actor_name ?? t("System")}</td>
                     <td className="font-medium">{e.action}</td>
                     <td>
                       {e.entity_type} {e.entity_id?.slice(0, 8)}

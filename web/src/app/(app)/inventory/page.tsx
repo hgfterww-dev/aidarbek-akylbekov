@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button, Card, cx, Empty, ErrorBanner, Field, inputCls, Modal, Pagination, Spinner } from "@/components/ui";
@@ -39,16 +40,16 @@ function ItemForm({ initial, onDone }: { initial: InventoryItem | null; onDone: 
       <div className="sm:col-span-2">
         <ErrorBanner error={Object.keys(errs).length ? null : save.error} />
       </div>
-      <Field label="Code" error={errs.code}>{(p) => <input {...p} disabled={!!initial} className={inputCls} value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} />}</Field>
-      <Field label="Name" error={errs.name}>{(p) => <input {...p} className={inputCls} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />}</Field>
-      <Field label="Unit">{(p) => <input {...p} className={inputCls} value={f.unit} onChange={(e) => setF({ ...f, unit: e.target.value })} />}</Field>
-      <Field label="Reorder threshold">{(p) => <input {...p} type="number" min={0} className={inputCls} value={f.reorder_threshold} onChange={(e) => setF({ ...f, reorder_threshold: e.target.value })} />}</Field>
-      <Field label="Unit price (KGS)" error={errs.unit_price}>
+      <Field label={t("Code")} error={errs.code}>{(p) => <input {...p} disabled={!!initial} className={inputCls} value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} />}</Field>
+      <Field label={t("Name")} error={errs.name}>{(p) => <input {...p} className={inputCls} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />}</Field>
+      <Field label={t("Unit")}>{(p) => <input {...p} className={inputCls} value={f.unit} onChange={(e) => setF({ ...f, unit: e.target.value })} />}</Field>
+      <Field label={t("Reorder threshold")}>{(p) => <input {...p} type="number" min={0} className={inputCls} value={f.reorder_threshold} onChange={(e) => setF({ ...f, reorder_threshold: e.target.value })} />}</Field>
+      <Field label={t("Unit price (KGS)")} error={errs.unit_price}>
         {(p) => <input {...p} type="number" min={0} step="0.01" className={inputCls} value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} />}
       </Field>
       <div className="sm:col-span-2">
         <Button type="submit" pending={save.isPending} disabled={!f.code || !f.name || !(Number(f.price) >= 0)}>
-          Save
+          {t("Save")}
         </Button>
       </div>
     </form>
@@ -58,7 +59,7 @@ function ItemForm({ initial, onDone }: { initial: InventoryItem | null; onDone: 
 function StockForm({ item, onDone }: { item: InventoryItem; onDone: () => void }) {
   const qc = useQueryClient();
   const [qty, setQty] = useState("1");
-  const [reason, setReason] = useState("Delivery");
+  const [reason, setReason] = useState(t("Delivery"));
   const add = useMutation({
     mutationFn: () => api(`/inventory/${item.id}/stock-additions`, { body: { quantity: Number(qty), reason } }),
     onSuccess: () => {
@@ -76,12 +77,12 @@ function StockForm({ item, onDone }: { item: InventoryItem; onDone: () => void }
     >
       <ErrorBanner error={add.error} />
       <p className="text-sm">
-        Current stock: {item.quantity} {item.unit}
+        {t("Current stock:")} {item.quantity} {item.unit}
       </p>
-      <Field label="Quantity to add">{(p) => <input {...p} type="number" min={1} className={inputCls} value={qty} onChange={(e) => setQty(e.target.value)} />}</Field>
-      <Field label="Reason">{(p) => <input {...p} className={inputCls} value={reason} onChange={(e) => setReason(e.target.value)} />}</Field>
+      <Field label={t("Quantity to add")}>{(p) => <input {...p} type="number" min={1} className={inputCls} value={qty} onChange={(e) => setQty(e.target.value)} />}</Field>
+      <Field label={t("Reason")}>{(p) => <input {...p} className={inputCls} value={reason} onChange={(e) => setReason(e.target.value)} />}</Field>
       <Button type="submit" pending={add.isPending} disabled={!(Number(qty) > 0) || reason.trim().length < 3}>
-        Add stock
+        {t("Add stock")}
       </Button>
     </form>
   );
@@ -103,31 +104,31 @@ export default function InventoryPage() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold">Inventory</h1>
-        {admin && <Button onClick={() => setEdit("new")}>+ New item</Button>}
+        <h1 className="text-2xl font-semibold">{t("Inventory")}</h1>
+        {admin && <Button onClick={() => setEdit("new")}>{t("+ New item")}</Button>}
       </div>
       <div className="flex flex-wrap items-end gap-3">
-        <Field label="Search">{(p) => <input {...p} type="search" className={inputCls} value={q} onChange={(e) => (setQ(e.target.value), setPage(1))} />}</Field>
+        <Field label={t("Search")}>{(p) => <input {...p} type="search" className={inputCls} value={q} onChange={(e) => (setQ(e.target.value), setPage(1))} />}</Field>
         <label className="flex items-center gap-2 pb-2 text-sm">
-          <input type="checkbox" checked={low} onChange={(e) => (setLow(e.target.checked), setPage(1))} /> Low stock only
+          <input type="checkbox" checked={low} onChange={(e) => (setLow(e.target.checked), setPage(1))} /> {t("Low stock only")}
         </label>
       </div>
       <ErrorBanner error={list.error} />
       {!list.data ? (
         <Spinner />
       ) : list.data.items.length === 0 ? (
-        <Empty>{low ? "No items at or below the reorder threshold." : "No items."}</Empty>
+        <Empty>{low ? t("No items at or below the reorder threshold.") : t("No items.")}</Empty>
       ) : (
         <Card>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[560px] text-left text-sm">
               <thead className="text-xs text-slate-500">
                 <tr>
-                  <th className="py-1">Code</th>
-                  <th>Name</th>
-                  <th>Stock</th>
-                  <th>Reorder at</th>
-                  <th>Unit price</th>
+                  <th className="py-1">{t("Code")}</th>
+                  <th>{t("Name")}</th>
+                  <th>{t("Stock")}</th>
+                  <th>{t("Reorder at")}</th>
+                  <th>{t("Unit price")}</th>
                   <th />
                 </tr>
               </thead>
@@ -137,7 +138,7 @@ export default function InventoryPage() {
                     <td className="py-1 font-medium">{i.code}</td>
                     <td>{i.name}</td>
                     <td>
-                      {i.quantity} {i.unit} {i.low_stock && <span className="ml-1 rounded bg-amber-200 px-1 text-xs font-medium text-amber-950">⚠ Low stock</span>}
+                      {i.quantity} {i.unit} {i.low_stock && <span className="ml-1 rounded bg-amber-200 px-1 text-xs font-medium text-amber-950">{t("⚠ Low stock")}</span>}
                     </td>
                     <td>{i.reorder_threshold}</td>
                     <td>{money(i.unit_price)}</td>
@@ -145,10 +146,10 @@ export default function InventoryPage() {
                       {admin && (
                         <>
                           <Button variant="ghost" onClick={() => setStock(i)}>
-                            + Stock
+                            {t("+ Stock")}
                           </Button>
                           <Button variant="ghost" onClick={() => setEdit(i)}>
-                            Edit
+                            {t("Edit")}
                           </Button>
                         </>
                       )}
@@ -162,7 +163,7 @@ export default function InventoryPage() {
         </Card>
       )}
       {edit && (
-        <Modal open title={edit === "new" ? "New inventory item" : `Edit ${edit.code}`} onClose={() => setEdit(null)}>
+        <Modal open title={edit === "new" ? t("New inventory item") : t("Edit {name}", { name: edit.code })} onClose={() => setEdit(null)}>
           <ItemForm initial={edit === "new" ? null : edit} onDone={() => setEdit(null)} />
         </Modal>
       )}

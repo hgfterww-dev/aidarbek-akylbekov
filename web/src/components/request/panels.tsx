@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Button, Card, cx, Empty, ErrorBanner, Field, inputCls, Modal, Spinner } from "@/components/ui";
@@ -73,26 +74,26 @@ function EstimateEditor({ req, draft, onDone }: { req: RequestDetail; draft: Est
     >
       <ErrorBanner error={save.error} />
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Labor minutes">{(p) => <input {...p} type="number" min={0} className={inputCls} value={minutes} onChange={(e) => setMinutes(e.target.value)} />}</Field>
-        <Field label="Labor rate (KGS per hour)">{(p) => <input {...p} type="number" min={0} step="0.01" className={inputCls} value={rate} onChange={(e) => setRate(e.target.value)} />}</Field>
+        <Field label={t("Labor minutes")}>{(p) => <input {...p} type="number" min={0} className={inputCls} value={minutes} onChange={(e) => setMinutes(e.target.value)} />}</Field>
+        <Field label={t("Labor rate (KGS per hour)")}>{(p) => <input {...p} type="number" min={0} step="0.01" className={inputCls} value={rate} onChange={(e) => setRate(e.target.value)} />}</Field>
       </div>
       <fieldset className="space-y-2">
-        <legend className="text-sm font-medium">Material lines</legend>
+        <legend className="text-sm font-medium">{t("Material lines")}</legend>
         {lines.map((l, i) => (
           <div key={i} className="grid grid-cols-2 gap-2 rounded border border-slate-200 p-2 sm:grid-cols-5">
-            <select aria-label="Inventory item" className={cx(inputCls, "col-span-2")} value={l.inventory_item_id} onChange={(e) => set(i, { inventory_item_id: e.target.value })}>
-              <option value="">Custom line</option>
+            <select aria-label={t("Inventory item")} className={cx(inputCls, "col-span-2")} value={l.inventory_item_id} onChange={(e) => set(i, { inventory_item_id: e.target.value })}>
+              <option value="">{t("Custom line")}</option>
               {items.data?.items.map((it) => (
                 <option key={it.id} value={it.id}>
                   {it.code} · {it.name} ({money(it.unit_price)})
                 </option>
               ))}
             </select>
-            <input aria-label="Description" className={inputCls} placeholder="Description" value={l.description} onChange={(e) => set(i, { description: e.target.value })} />
-            <input aria-label="Quantity" type="number" min={1} className={inputCls} value={l.quantity} onChange={(e) => set(i, { quantity: e.target.value })} />
+            <input aria-label={t("Description")} className={inputCls} placeholder={t("Description")} value={l.description} onChange={(e) => set(i, { description: e.target.value })} />
+            <input aria-label={t("Quantity")} type="number" min={1} className={inputCls} value={l.quantity} onChange={(e) => set(i, { quantity: e.target.value })} />
             <div className="flex gap-1">
               <input
-                aria-label="Unit price KGS"
+                aria-label={t("Unit price KGS")}
                 type="number"
                 min={0}
                 step="0.01"
@@ -101,25 +102,25 @@ function EstimateEditor({ req, draft, onDone }: { req: RequestDetail; draft: Est
                 value={l.unit_price}
                 onChange={(e) => set(i, { unit_price: e.target.value })}
               />
-              <Button type="button" variant="ghost" aria-label="Remove line" onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}>
+              <Button type="button" variant="ghost" aria-label={t("Remove line")} onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}>
                 ×
               </Button>
             </div>
           </div>
         ))}
         <Button type="button" variant="secondary" onClick={() => setLines((ls) => [...ls, { inventory_item_id: "", description: "", quantity: "1", unit_price: "" }])}>
-          + Add line
+          {t("+ Add line")}
         </Button>
       </fieldset>
       <p className="text-sm">
-        Estimated total: <strong>{money(total)}</strong> <span className="text-slate-500">(final total is calculated by the server)</span>
+        {t("Estimated total:")} <strong>{money(total)}</strong> <span className="text-slate-500">{t("(final total is calculated by the server)")}</span>
       </p>
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" onClick={onDone}>
-          Cancel
+          {t("Cancel")}
         </Button>
         <Button type="submit" pending={save.isPending} disabled={bad}>
-          Save draft
+          {t("Save draft")}
         </Button>
       </div>
     </form>
@@ -146,11 +147,11 @@ export function EstimatesPanel({ req }: { req: RequestDetail }) {
   const hasDraft = list.data?.some((e) => e.status === "DRAFT");
   return (
     <Card
-      title="Estimates"
+      title={t("Estimates")}
       actions={
         isStaff && open && !hasDraft && list.data ? (
           <Button variant="secondary" onClick={() => setEditing("new")}>
-            + New version
+            {t("+ New version")}
           </Button>
         ) : null
       }
@@ -159,21 +160,21 @@ export function EstimatesPanel({ req }: { req: RequestDetail }) {
       {!list.data ? (
         <Spinner />
       ) : list.data.length === 0 ? (
-        <Empty>No estimates. Work may start without approval.</Empty>
+        <Empty>{t("No estimates. Work may start without approval.")}</Empty>
       ) : (
         <ol className="space-y-3">
           {[...list.data].reverse().map((e) => (
             <li key={e.id} className={cx("rounded border p-3", e.status === "SUPERSEDED" ? "border-slate-200 opacity-70" : "border-slate-300")}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-medium">
-                  Version {e.version} · {label(e.status)}
+                  {t("Version")} {e.version} · {label(e.status)}
                 </p>
                 <p className="font-semibold">{money(e.total, e.currency)}</p>
               </div>
               <table className="mt-2 w-full text-left text-xs">
                 <tbody>
                   <tr>
-                    <td>Labor: {e.labor_minutes} min × {money(e.labor_rate)}/h</td>
+                    <td>{t("Labor:")} {e.labor_minutes} {t("min ×")} {money(e.labor_rate)}{t("/h")}</td>
                     <td className="text-right">{money(e.labor_total)}</td>
                   </tr>
                   {e.lines.map((l) => (
@@ -188,7 +189,7 @@ export function EstimatesPanel({ req }: { req: RequestDetail }) {
               </table>
               {e.decided_by_name && (
                 <p className="mt-1 text-xs text-slate-600">
-                  {label(e.status === "SUPERSEDED" && e.rejection_reason ? "REJECTED" : e.status)} by {e.decided_by_name}
+                  {label(e.status === "SUPERSEDED" && e.rejection_reason ? "REJECTED" : e.status)} {t("by")} {e.decided_by_name}
                   {e.rejection_reason && ` — “${e.rejection_reason}”`}
                 </p>
               )}
@@ -196,25 +197,25 @@ export function EstimatesPanel({ req }: { req: RequestDetail }) {
                 {isStaff && e.status === "DRAFT" && (
                   <>
                     <Button variant="secondary" onClick={() => setEditing(e)}>
-                      Edit draft
+                      {t("Edit draft")}
                     </Button>
                     <Button pending={act.isPending} onClick={() => act.mutate({ e, action: "submit" })}>
-                      Submit to requester
+                      {t("Submit to requester")}
                     </Button>
                   </>
                 )}
                 {isStaff && (e.status === "AWAITING_APPROVAL" || e.status === "REJECTED") && (
                   <Button variant="secondary" pending={act.isPending} onClick={() => act.mutate({ e, action: "withdraw" })}>
-                    Withdraw
+                    {t("Withdraw")}
                   </Button>
                 )}
                 {role === "REQUESTER" && e.status === "AWAITING_APPROVAL" && (
                   <>
                     <Button pending={act.isPending} onClick={() => act.mutate({ e, action: "approve", body: { version: e.version } })}>
-                      Approve v{e.version} ({money(e.total)})
+                      {t("Approve v")}{e.version} ({money(e.total)})
                     </Button>
                     <Button variant="danger" onClick={() => setRejecting(e)}>
-                      Reject
+                      {t("Reject")}
                     </Button>
                   </>
                 )}
@@ -224,12 +225,12 @@ export function EstimatesPanel({ req }: { req: RequestDetail }) {
         </ol>
       )}
       {editing && (
-        <Modal open title={editing === "new" ? "New estimate" : `Edit draft v${editing.version}`} onClose={() => setEditing(null)}>
+        <Modal open title={editing === "new" ? t("New estimate") : t("Edit draft v{n}", { n: editing.version })} onClose={() => setEditing(null)}>
           <EstimateEditor req={req} draft={editing === "new" ? null : editing} onDone={() => setEditing(null)} />
         </Modal>
       )}
       {rejecting && (
-        <Modal open title={`Reject estimate v${rejecting.version}`} onClose={() => setRejecting(null)}>
+        <Modal open title={t("Reject estimate v{n}", { n: rejecting.version })} onClose={() => setRejecting(null)}>
           <form
             className="space-y-3"
             onSubmit={(ev) => {
@@ -238,13 +239,13 @@ export function EstimatesPanel({ req }: { req: RequestDetail }) {
             }}
           >
             <ErrorBanner error={act.error} />
-            <Field label="Reason (required)">{(p) => <textarea {...p} rows={3} className={inputCls} value={reason} onChange={(e) => setReason(e.target.value)} />}</Field>
+            <Field label={t("Reason (required)")}>{(p) => <textarea {...p} rows={3} className={inputCls} value={reason} onChange={(e) => setReason(e.target.value)} />}</Field>
             <div className="flex justify-end gap-2">
               <Button type="button" variant="ghost" onClick={() => setRejecting(null)}>
-                Back
+                {t("Back")}
               </Button>
               <Button type="submit" variant="danger" pending={act.isPending} disabled={reason.trim().length < 3}>
-                Reject
+                {t("Reject")}
               </Button>
             </div>
           </form>
@@ -300,10 +301,10 @@ export function NotesPanel({ req }: { req: RequestDetail }) {
   };
   const loose = files.data?.filter((f) => !f.note_id) ?? [];
   return (
-    <Card title="Messages & evidence">
+    <Card title={t("Messages & evidence")}>
       {loose.length > 0 && (
         <div className="mb-3">
-          <p className="mb-1 text-xs font-medium text-slate-600">Photos</p>
+          <p className="mb-1 text-xs font-medium text-slate-600">{t("Photos")}</p>
           <div className="flex flex-wrap gap-2">
             {loose.map((f) => (
               <figure key={f.id} className="text-center text-xs">
@@ -315,7 +316,7 @@ export function NotesPanel({ req }: { req: RequestDetail }) {
         </div>
       )}
       <ErrorBanner error={notes.error} />
-      {notes.data?.length === 0 && <Empty>No messages yet.</Empty>}
+      {notes.data?.length === 0 && <Empty>{t("No messages yet.")}</Empty>}
       <ol className="space-y-3">
         {notes.data?.map((n) => (
           <li key={n.id} className={cx("rounded border p-3 text-sm", n.visibility === "INTERNAL" ? "border-amber-300 bg-amber-50" : "border-slate-200")}>
@@ -336,17 +337,17 @@ export function NotesPanel({ req }: { req: RequestDetail }) {
       {canWrite && (
         <form onSubmit={submit} className="mt-4 space-y-2">
           <ErrorBanner error={add.error} />
-          <Field label="New message">{(p) => <textarea {...p} rows={3} className={inputCls} value={body} maxLength={5000} onChange={(e) => setBody(e.target.value)} />}</Field>
+          <Field label={t("New message")}>{(p) => <textarea {...p} rows={3} className={inputCls} value={body} maxLength={5000} onChange={(e) => setBody(e.target.value)} />}</Field>
           <div className="flex flex-wrap items-center gap-3">
             {role !== "REQUESTER" && (
-              <select aria-label="Visibility" className={cx(inputCls, "w-auto")} value={visibility} onChange={(e) => setVisibility(e.target.value as "PUBLIC" | "INTERNAL")}>
-                <option value="PUBLIC">Visible to requester</option>
-                <option value="INTERNAL">Internal only</option>
+              <select aria-label={t("Visibility")} className={cx(inputCls, "w-auto")} value={visibility} onChange={(e) => setVisibility(e.target.value as "PUBLIC" | "INTERNAL")}>
+                <option value="PUBLIC">{t("Visible to requester")}</option>
+                <option value="INTERNAL">{t("Internal only")}</option>
               </select>
             )}
-            <input aria-label="Attach photo" type="file" accept="image/jpeg,image/png,image/webp" className="text-sm" onChange={(e) => setImage(e.target.files?.[0] ?? null)} />
+            <input aria-label={t("Attach photo")} type="file" accept="image/jpeg,image/png,image/webp" className="text-sm" onChange={(e) => setImage(e.target.files?.[0] ?? null)} />
             <Button type="submit" pending={add.isPending} disabled={!body.trim()}>
-              Send
+              {t("Send")}
             </Button>
           </div>
         </form>
@@ -377,10 +378,10 @@ export function MaterialsPanel({ req }: { req: RequestDetail }) {
   });
   const total = usage.data?.reduce((a, u) => a + u.total, 0) ?? 0;
   return (
-    <Card title="Materials used">
+    <Card title={t("Materials used")}>
       <ErrorBanner error={usage.error} />
       {usage.data?.length === 0 ? (
-        <Empty>No materials recorded.</Empty>
+        <Empty>{t("No materials recorded.")}</Empty>
       ) : (
         <table className="w-full text-left text-sm">
           <tbody>
@@ -400,7 +401,7 @@ export function MaterialsPanel({ req }: { req: RequestDetail }) {
           <tfoot>
             <tr>
               <td colSpan={2} className="pt-1 font-medium">
-                Total
+                {t("Total")}
               </td>
               <td className="text-right font-medium">{money(total)}</td>
             </tr>
@@ -416,23 +417,23 @@ export function MaterialsPanel({ req }: { req: RequestDetail }) {
           }}
         >
           <ErrorBanner error={add.error} />
-          <Field label="Item">
+          <Field label={t("Item")}>
             {(p) => (
               <select {...p} className={inputCls} value={item} onChange={(e) => setItem(e.target.value)}>
-                <option value="">Select…</option>
+                <option value="">{t("Select…")}</option>
                 {items.data?.items
                   .filter((i) => i.is_active)
                   .map((i) => (
                     <option key={i.id} value={i.id} disabled={i.quantity === 0}>
-                      {i.code} · {i.name} — {i.quantity} {i.unit} in stock
+                      {i.code} · {i.name} — {i.quantity} {i.unit} {t("in stock")}
                     </option>
                   ))}
               </select>
             )}
           </Field>
-          <Field label="Quantity">{(p) => <input {...p} type="number" min={1} className={cx(inputCls, "w-24")} value={qty} onChange={(e) => setQty(e.target.value)} />}</Field>
+          <Field label={t("Quantity")}>{(p) => <input {...p} type="number" min={1} className={cx(inputCls, "w-24")} value={qty} onChange={(e) => setQty(e.target.value)} />}</Field>
           <Button type="submit" pending={add.isPending} disabled={!item || !(Number(qty) > 0)}>
-            Record usage
+            {t("Record usage")}
           </Button>
         </form>
       )}
@@ -470,7 +471,7 @@ function describe(a: Activity): string {
   if (a.action === "request.priority_changed") parts.push(`${before.priority} → ${after.priority}`);
   if (after.version) parts.push(`v${after.version}`);
   if (after.total !== undefined && a.action.startsWith("estimate")) parts.push(money(Number(after.total)));
-  if (after.quantity !== undefined) parts.push(`qty ${after.quantity}`);
+  if (after.quantity !== undefined) parts.push(`${t("qty")} ${after.quantity}`);
   if (after.rating) parts.push(`${after.rating}/5`);
   if (after.reason) parts.push(`“${after.reason}”`);
   return parts.join(" · ");
@@ -480,17 +481,17 @@ export function ActivityPanel({ req }: { req: RequestDetail }) {
   const { tz } = useAuth();
   const q = useQuery({ queryKey: ["request", req.id, "activity"], queryFn: () => api<Activity[]>(`/requests/${req.id}/activity`) });
   return (
-    <Card title="Activity">
+    <Card title={t("Activity")}>
       <ErrorBanner error={q.error} />
       <ol className="relative space-y-2 border-l border-slate-200 pl-4">
         {q.data?.map((a) => (
           <li key={a.id} className="text-sm">
             <span className="absolute -left-1.5 mt-1.5 h-3 w-3 rounded-full border border-white bg-indigo-500" aria-hidden />
             <p>
-              <strong>{ACTION_TEXT[a.action] ?? a.action}</strong> {describe(a)}
+              <strong>{t(ACTION_TEXT[a.action] ?? a.action)}</strong> {describe(a)}
             </p>
             <p className="text-xs text-slate-500">
-              {dateTime(a.at, tz)} · {a.actor_name ?? "System"}
+              {dateTime(a.at, tz)} · {a.actor_name ?? t("System")}
             </p>
           </li>
         ))}
@@ -515,7 +516,7 @@ export function FeedbackPanel({ req }: { req: RequestDetail }) {
   if (!["COMPLETED", "CLOSED"].includes(req.status)) return null;
   if (q.data)
     return (
-      <Card title="Feedback">
+      <Card title={t("Feedback")}>
         <p className="text-sm">
           <span aria-label={`${q.data.rating} out of 5`}>{"★".repeat(q.data.rating) + "☆".repeat(5 - q.data.rating)}</span> {q.data.comment}
         </p>
@@ -523,7 +524,7 @@ export function FeedbackPanel({ req }: { req: RequestDetail }) {
     );
   if (role !== "REQUESTER" || q.isLoading) return null;
   return (
-    <Card title="How did we do?">
+    <Card title={t("How did we do?")}>
       <form
         className="space-y-2"
         onSubmit={(e) => {
@@ -533,7 +534,7 @@ export function FeedbackPanel({ req }: { req: RequestDetail }) {
       >
         <ErrorBanner error={send.error} />
         <fieldset className="flex gap-1">
-          <legend className="sr-only">Rating</legend>
+          <legend className="sr-only">{t("Rating")}</legend>
           {[1, 2, 3, 4, 5].map((n) => (
             <label key={n} className="cursor-pointer text-2xl">
               <input type="radio" name="rating" value={n} checked={rating === n} onChange={() => setRating(n)} className="sr-only" />
@@ -543,9 +544,9 @@ export function FeedbackPanel({ req }: { req: RequestDetail }) {
             </label>
           ))}
         </fieldset>
-        <Field label="Comment (optional)">{(p) => <textarea {...p} rows={2} className={inputCls} value={comment} onChange={(e) => setComment(e.target.value)} />}</Field>
+        <Field label={t("Comment (optional)")}>{(p) => <textarea {...p} rows={2} className={inputCls} value={comment} onChange={(e) => setComment(e.target.value)} />}</Field>
         <Button type="submit" pending={send.isPending}>
-          Send feedback
+          {t("Send feedback")}
         </Button>
       </form>
     </Card>

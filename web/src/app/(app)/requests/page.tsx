@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -76,22 +77,22 @@ export default function RequestsPage() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold">{role === "REQUESTER" ? "My requests" : role === "TECHNICIAN" ? "My jobs" : "Request queue"}</h1>
+        <h1 className="text-2xl font-semibold">{role === "REQUESTER" ? t("My requests") : role === "TECHNICIAN" ? t("My jobs") : t("Request queue")}</h1>
         {role !== "TECHNICIAN" && (
           <Link href="/requests/new" className="rounded-md bg-indigo-700 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-800">
-            + New request
+            {t("+ New request")}
           </Link>
         )}
       </div>
       <Card>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Field label="Search" hint="Request number, title or address">
-            {(p) => <input {...p} type="search" className={inputCls} value={q} onChange={(e) => setQ(e.target.value)} placeholder="#12, leak, Chui…" />}
+          <Field label={t("Search")} hint={t("Request number, title or address")}>
+            {(p) => <input {...p} type="search" className={inputCls} value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("#12, leak, Chui…")} />}
           </Field>
-          <Field label="Status">
+          <Field label={t("Status")}>
             {(p) => (
               <select {...p} className={inputCls} value={get("status")} onChange={(e) => set({ status: e.target.value })}>
-                <option value="">All statuses</option>
+                <option value="">{t("All statuses")}</option>
                 {STATUSES.map((s) => (
                   <option key={s} value={s}>
                     {label(s)}
@@ -100,10 +101,10 @@ export default function RequestsPage() {
               </select>
             )}
           </Field>
-          <Field label="Priority">
+          <Field label={t("Priority")}>
             {(p) => (
               <select {...p} className={inputCls} value={get("priority")} onChange={(e) => set({ priority: e.target.value })}>
-                <option value="">All priorities</option>
+                <option value="">{t("All priorities")}</option>
                 {PRIORITIES.map((s) => (
                   <option key={s} value={s}>
                     {label(s)}
@@ -112,23 +113,23 @@ export default function RequestsPage() {
               </select>
             )}
           </Field>
-          <Field label="SLA">
+          <Field label={t("SLA")}>
             {(p) => (
               <select {...p} className={inputCls} value={get("sla_state")} onChange={(e) => set({ sla_state: e.target.value })}>
-                <option value="">Any SLA state</option>
-                <option value="ON_TRACK">On track</option>
-                <option value="AT_RISK">At risk</option>
-                <option value="OVERDUE">Overdue</option>
+                <option value="">{t("Any SLA state")}</option>
+                <option value="ON_TRACK">{t("On track")}</option>
+                <option value="AT_RISK">{t("At risk")}</option>
+                <option value="OVERDUE">{t("Overdue")}</option>
               </select>
             )}
           </Field>
-          <Field label="Category">{(p) => <CategorySelect id={p.id} value={get("category_id")} onChange={(v) => set({ category_id: v })} />}</Field>
-          {isStaff && <Field label="Technician">{(p) => <TechnicianSelect id={p.id} value={get("technician_id")} onChange={(v) => set({ technician_id: v })} />}</Field>}
+          <Field label={t("Category")}>{(p) => <CategorySelect id={p.id} value={get("category_id")} onChange={(v) => set({ category_id: v })} />}</Field>
+          {isStaff && <Field label={t("Technician")}>{(p) => <TechnicianSelect id={p.id} value={get("technician_id")} onChange={(v) => set({ technician_id: v })} />}</Field>}
           {role !== "TECHNICIAN" && (
-            <Field label="Property">
+            <Field label={t("Property")}>
               {(p) => (
                 <select {...p} className={inputCls} value={get("property_id")} onChange={(e) => set({ property_id: e.target.value })}>
-                  <option value="">All properties</option>
+                  <option value="">{t("All properties")}</option>
                   {properties.data?.items.map((x) => (
                     <option key={x.id} value={x.id}>
                       {x.name}
@@ -138,19 +139,19 @@ export default function RequestsPage() {
               )}
             </Field>
           )}
-          <Field label={`Created from (${tz})`}>
+          <Field label={t("Created from ({tz})", { tz })}>
             {(p) => <input {...p} type="date" className={inputCls} value={get("from")} onChange={(e) => set({ from: e.target.value })} />}
           </Field>
-          <Field label="Created to (inclusive)">
+          <Field label={t("Created to (inclusive)")}>
             {(p) => <input {...p} type="date" className={inputCls} value={get("to")} onChange={(e) => set({ to: e.target.value })} />}
           </Field>
-          <Field label="Sort by">
+          <Field label={t("Sort by")}>
             {(p) => (
               <select {...p} className={inputCls} value={get("sort") || "newest"} onChange={(e) => set({ sort: e.target.value })}>
-                <option value="newest">Newest first</option>
-                <option value="oldest">Oldest first</option>
-                <option value="priority">Priority</option>
-                <option value="due">SLA due time</option>
+                <option value="newest">{t("Newest first")}</option>
+                <option value="oldest">{t("Oldest first")}</option>
+                <option value="priority">{t("Priority")}</option>
+                <option value="due">{t("SLA due time")}</option>
               </select>
             )}
           </Field>
@@ -163,7 +164,7 @@ export default function RequestsPage() {
                   router.replace(path);
                 }}
               >
-                Clear filters
+                {t("Clear filters")}
               </Button>
             </div>
           )}
@@ -173,7 +174,7 @@ export default function RequestsPage() {
       {!list.data ? (
         list.isLoading && <Spinner />
       ) : list.data.items.length === 0 ? (
-        <Empty>{anyFilter ? "No requests match these filters." : "No requests yet."}</Empty>
+        <Empty>{anyFilter ? t("No requests match these filters.") : t("No requests yet.")}</Empty>
       ) : (
         <Card className={list.isFetching ? "opacity-70" : ""}>
           <ul className="divide-y divide-slate-100" aria-busy={list.isFetching}>
@@ -192,9 +193,9 @@ export default function RequestsPage() {
                     <span>
                       {r.property.name}, {r.address}
                     </span>
-                    <span>Technician: {r.technician?.name ?? "—"}</span>
-                    <span>Created {dateTime(r.created_at, tz)}</span>
-                    {r.sla.due_at && <span>Due {dateTime(r.sla.due_at, tz)}</span>}
+                    <span>{t("Technician:")} {r.technician?.name ?? "—"}</span>
+                    <span>{t("Created")} {dateTime(r.created_at, tz)}</span>
+                    {r.sla.due_at && <span>{t("Due")} {dateTime(r.sla.due_at, tz)}</span>}
                   </div>
                 </Link>
               </li>

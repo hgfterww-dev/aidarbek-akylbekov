@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import Link from "next/link";
 import { useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { errorText } from "@/lib/api";
@@ -100,14 +101,14 @@ export function ErrorBanner({ error, onRetry }: { error: unknown; onRetry?: () =
       <span>⚠ {errorText(error)}</span>
       {onRetry && (
         <Button variant="secondary" onClick={onRetry}>
-          Retry
+          {t("Retry")}
         </Button>
       )}
     </div>
   );
 }
 
-export function Spinner({ text = "Loading…" }: { text?: string }) {
+export function Spinner({ text = t("Loading…") }: { text?: string }) {
   return (
     <p role="status" className="flex items-center gap-2 p-4 text-sm text-slate-600">
       <span className="h-4 w-4 animate-spin rounded-full border-2 border-indigo-600 border-t-transparent" />
@@ -165,19 +166,19 @@ export function SlaBadge({ sla, terminal }: { sla: Sla; terminal?: boolean }) {
 export function Pagination({ page, pageSize, total, onPage }: { page: number; pageSize: number; total: number; onPage: (p: number) => void }) {
   const pages = Math.max(1, Math.ceil(total / pageSize));
   return (
-    <nav aria-label="Pagination" className="flex items-center justify-between gap-2 pt-3 text-sm text-slate-600">
+    <nav aria-label={t("Pagination")} className="flex items-center justify-between gap-2 pt-3 text-sm text-slate-600">
       <span>
-        {total === 0 ? "No results" : `${(page - 1) * pageSize + 1}–${Math.min(page * pageSize, total)} of ${total}`}
+        {total === 0 ? t("No results") : `${(page - 1) * pageSize + 1}–${Math.min(page * pageSize, total)} of ${total}`}
       </span>
       <div className="flex gap-2">
         <Button variant="secondary" disabled={page <= 1} onClick={() => onPage(page - 1)}>
-          ← Previous
+          {t("← Previous")}
         </Button>
         <span className="self-center">
-          Page {page} / {pages}
+          {t("Page")} {page} / {pages}
         </span>
         <Button variant="secondary" disabled={page >= pages} onClick={() => onPage(page + 1)}>
-          Next →
+          {t("Next →")}
         </Button>
       </div>
     </nav>
@@ -203,7 +204,7 @@ export function Modal({ open, title, onClose, children }: { open: boolean; title
         <div className="p-5">
           <div className="mb-4 flex items-start justify-between gap-4">
             <h2 className="text-lg font-semibold">{title}</h2>
-            <button aria-label="Close" onClick={onClose} className="rounded px-2 text-xl leading-none hover:bg-slate-100">
+            <button aria-label={t("Close")} onClick={onClose} className="rounded px-2 text-xl leading-none hover:bg-slate-100">
               ×
             </button>
           </div>

@@ -1,3 +1,5 @@
+import { t } from "./i18n";
+
 export function money(tyiyn: number | null | undefined, currency = "KGS"): string {
   if (tyiyn === null || tyiyn === undefined) return "—";
   const som = Math.trunc(tyiyn / 100);
@@ -85,4 +87,4 @@ export function isoToZonedInput(iso: string, tz: string): string {
   return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
 }
 
-export const label = (s: string) => s.replaceAll("_", " ").toLowerCase().replace(/^\w/, (c) => c.toUpperCase());
+export const label = (s: string) => t(s.replaceAll("_", " ").toLowerCase().replace(/^\w/, (c) => c.toUpperCase()));

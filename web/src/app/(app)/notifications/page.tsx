@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/lib/i18n";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
@@ -26,13 +27,13 @@ export default function NotificationsPage() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold">Notifications {q.data ? `(${q.data.unread_count} unread)` : ""}</h1>
+        <h1 className="text-2xl font-semibold">{t("Notifications")} {q.data ? `(${q.data.unread_count} unread)` : ""}</h1>
         <div className="flex gap-2">
           <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={unreadOnly} onChange={(e) => (setUnreadOnly(e.target.checked), setPage(1))} /> Unread only
+            <input type="checkbox" checked={unreadOnly} onChange={(e) => (setUnreadOnly(e.target.checked), setPage(1))} /> {t("Unread only")}
           </label>
           <Button variant="secondary" pending={readAll.isPending} disabled={!q.data?.unread_count} onClick={() => readAll.mutate()}>
-            Mark all as read
+            {t("Mark all as read")}
           </Button>
         </div>
       </div>
@@ -40,7 +41,7 @@ export default function NotificationsPage() {
       {!q.data ? (
         <Spinner />
       ) : q.data.items.length === 0 ? (
-        <Empty>You are all caught up.</Empty>
+        <Empty>{t("You are all caught up.")}</Empty>
       ) : (
         <Card>
           <ul className="divide-y divide-slate-100">
@@ -48,7 +49,7 @@ export default function NotificationsPage() {
               <li key={n.id} className={cx("flex flex-wrap items-start justify-between gap-2 p-2", !n.read_at && "bg-indigo-50/50")}>
                 <div>
                   <p className={cx("text-sm", !n.read_at && "font-semibold")}>
-                    {!n.read_at && <span className="sr-only">Unread: </span>}
+                    {!n.read_at && <span className="sr-only">{t("Unread:")} </span>}
                     {!n.read_at && <span aria-hidden>● </span>}
                     {n.request_id ? <Link className="underline-offset-2 hover:underline" href={`/requests/${n.request_id}`} onClick={() => !n.read_at && read.mutate(n.id)}>{n.title}</Link> : n.title}
                   </p>
@@ -57,7 +58,7 @@ export default function NotificationsPage() {
                 </div>
                 {!n.read_at && (
                   <Button variant="ghost" onClick={() => read.mutate(n.id)}>
-                    Mark as read
+                    {t("Mark as read")}
                   </Button>
                 )}
               </li>
