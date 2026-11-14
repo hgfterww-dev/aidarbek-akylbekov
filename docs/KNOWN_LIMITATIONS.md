@@ -7,7 +7,8 @@
 - Android: if a queued note hits a conflict after its photos were uploaded, those uploads stay unattached on the server.
 - Android: UI flows are covered by one widget test plus manual emulator checks; no automated device/integration test. `test/live_backend_test.dart` runs only with `FIXFLOW_API` set.
 - Android: cleartext HTTP is allowed only in debug/profile builds; a release build needs HTTPS.
-- Web: no automated UI/e2e tests yet (checked manually in Chrome: login, organization switch, request queue, assignment with slot suggestions, schedule, maintenance); type-checked by `next build`. No dark mode; UI text is English only.
+- Web: automated tests are component tests (bun test + happy-dom + Testing Library, `web/test/`) with a stubbed API: request form validation, list filters, protected routes/role navigation, notification mutation. There is no browser end-to-end suite; full flows were checked manually in Chrome. No dark mode; UI text is English only.
+- Demo video link in `README.md` is still a placeholder.
 - Intake images are uploaded after the request is created (`POST /requests/{id}/files`, kind INTAKE, max 3), not in the same call.
 - Requester ↔ property authorization: any active property/asset of the organization is accepted for a requester; there is no per-requester property assignment yet.
 

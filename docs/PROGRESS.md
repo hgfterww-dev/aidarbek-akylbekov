@@ -35,3 +35,10 @@
 
 ## Known problems
 - Installing NDK 28.2.13676358 was required for `flutter build apk` (done via sdkmanager).
+
+## Spec completion pass (after mobile)
+- Web: ESLint (flat config, next core-web-vitals + TS), `typecheck`, `test:ci` (bun test + happy-dom + Testing Library, 6 tests for QA-02); fixed 2 lint errors (setState in effect, Date.now in render).
+- `scripts/verify-all.sh` now runs exactly the QA-05 commands for all three components; full run exit 0.
+- `scripts/smoke.sh` -> `scripts/smoke.py`: real HTTP lifecycle + 401/404/409 checks (QA-08); `up.sh` does only health, `reset-local.sh` seeds before smoke.
+- Docs added: README.md, docs/ARCHITECTURE.md, docs/API.md, docs/VERIFICATION.md, docs/AI_USAGE.md; trade-offs in PRODUCT_DECISIONS.md.
+- Left for the author: YouTube demo video + link in README, submission branch/PR (SUBMIT/DEL items).

@@ -18,10 +18,8 @@ export default function OverviewPage() {
     if (!isStaff) router.replace("/requests");
   }, [isStaff, router]);
 
-  const today = localDate(new Date(), tz);
-  const monthAgo = localDate(new Date(Date.now() - 29 * 86400_000), tz);
-  const [from, setFrom] = useState(monthAgo);
-  const [to, setTo] = useState(today);
+  const [from, setFrom] = useState(() => localDate(new Date(Date.now() - 29 * 86400_000), tz));
+  const [to, setTo] = useState(() => localDate(new Date(), tz));
   const [category, setCategory] = useState("");
   const [technician, setTechnician] = useState("");
   const [by, setBy] = useState<"priority" | "category">("priority");

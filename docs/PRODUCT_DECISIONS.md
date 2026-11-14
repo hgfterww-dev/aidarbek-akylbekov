@@ -31,3 +31,25 @@ the dispatcher can ask for new suggestions.
 - **Money input.** Prices are typed in KGS with two decimals and converted to integer tyiyn before sending.
 - **Accessibility.** Status, priority and SLA badges always carry text and an icon in addition to color; charts have
   a data-table alternative; dialogs use the native `<dialog>` element for focus handling.
+- **Android offline model.** Only notes with photos are queued offline; every note goes through the local queue
+  even online, so there is one code path that is exercised all the time. Status changes, completion and material
+  usage stay online-only because they depend on current server state (assignment, estimate, stock).
+
+## Design and engineering trade-offs
+
+1. **SSE backed by database polling instead of WebSocket + pub/sub.** One light query per connection per second,
+   ~1 s latency. In exchange it needs no broker, works with several API workers and survives restarts; clients
+   refetch canonical state after reconnecting, so a missed event is never data loss.
+2. **Correctness in PostgreSQL, not in application locks.** Overlaps (`EXCLUDE`), stock (`CHECK` + conditional
+   `UPDATE`), transitions (compare-and-set), idempotency and maintenance occurrences (unique keys) are enforced by
+   the database. Error messages are less specific when a race hits a constraint (generic 409 code from the
+   constraint), but no worker count or retry pattern can break an invariant.
+3. **Cookie sessions for web, bearer tokens for mobile, both as opaque DB-backed sessions.** Revocation and
+   expiry are immediate and auditable (only a SHA-256 of the token is stored), at the cost of one session lookup
+   per request; JWTs would avoid the lookup but could not be revoked without extra state.
+4. **Client-side rendering of tenant data on the web.** The Next.js server never renders organization data, which
+   removes a whole class of cross-tenant cache leaks (WEB-07) but gives up server-rendered first paint for
+   authenticated pages.
+5. **Stale offline notes are rejected, not re-targeted.** A note written under an assignment that is no longer
+   active returns 409 `assignment_changed` and stays on the phone as a conflict. Technicians sometimes have to copy
+   and discard a draft manually, but a note is never published to a job the author no longer owns.

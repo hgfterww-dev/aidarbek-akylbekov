@@ -26,7 +26,8 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   const { me, membership, role, logout } = useAuth();
   const router = useRouter();
   const path = usePathname();
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuPath, setMenuPath] = useState<string | null>(null);
+  const menuOpen = menuPath === path;
   const live = useLiveUpdates(!!membership);
   const unread = useQuery({
     queryKey: ["notifications", "count"],
@@ -39,7 +40,6 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     if (me === null) router.replace("/login");
     else if (me && !me.current_organization_id) router.replace("/select-org");
   }, [me, router]);
-  useEffect(() => setMenuOpen(false), [path]);
 
   if (!me || !membership || !role) return <Spinner text="Checking your session…" />;
 
@@ -57,7 +57,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           className="rounded border border-slate-300 px-3 py-1 text-sm"
           aria-expanded={menuOpen}
           aria-controls="sidebar"
-          onClick={() => setMenuOpen((v) => !v)}
+          onClick={() => setMenuPath(menuOpen ? null : path)}
         >
           Menu
         </button>

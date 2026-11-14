@@ -9,5 +9,5 @@ if [ "${1:-}" != "--yes" ]; then
 fi
 docker compose down -v --remove-orphans
 docker compose up -d --build --wait db backend
-sh scripts/smoke.sh
 sh scripts/seed.sh
+sh scripts/smoke.sh

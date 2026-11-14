@@ -1,0 +1,67 @@
+# Verification
+
+Environment: Windows 11, Docker 29.9 / Compose v5.7, uv 0.13.8 (Python 3.13), Bun 1.4.4, Flutter 3.50.0
+(Dart 3.14), Android SDK 37 + NDK 28.2, emulator `Medium_Phone_API_37.0`. Date of the run: 2026-11-14.
+
+## Fresh start, seed, restart
+
+| Command | Result |
+|---|---|
+| `sh scripts/reset-local.sh --yes` | Volumes removed, db + backend built and healthy, migrations applied on start, `Seed complete: 480 new rows`, smoke passed. Wall time 22 s. |
+| `docker compose up -d --build --wait` | db, backend, web all `Healthy`; `GET http://localhost:3000/login` → 200. |
+| `sh scripts/seed.sh` (second run) | `Seed complete: 0 new rows` — no duplicates. |
+| `docker compose restart` then `up --wait` | Counts before/after identical: 54 requests, 27 evidence files, 114 audit events (`psql` on the `db` service). |
+
+## Smoke test (`sh scripts/smoke.sh`)
+
+Real HTTP against the running seeded API (script runs inside the backend container):
+
+```
+ok  health live/ready
+ok  401 without a session, error body {code, message, details}
+ok  requester created request #54 (SUBMITTED)
+ok  other organization gets 404 for the request
+ok  dispatcher triaged and assigned; identical replay ok, changed payload -> 409 idempotency_conflict
+ok  technician accepted; second accept -> 409 invalid_transition
+ok  technician started, uploaded a completion image and completed
+ok  requester closed the request
+SMOKE PASSED
+```
+
+## Automated checks (`./scripts/verify-all.sh`, exit 0)
+
+| Component | Commands | Result |
+|---|---|---|
+| Backend | `uv sync --frozen`, `ruff check .`, `ruff format --check .`, `ty check .`, `pytest -q` | All passed; **80 tests passed** (1 deprecation warning from `starlette.testclient`). Tests run against `fixflow_test` via `TEST_DATABASE_URL`. |
+| Web | `bun install --frozen-lockfile`, `bun run lint` (ESLint, next core-web-vitals + TypeScript), `bun run typecheck` (`tsc --noEmit`, strict), `bun run test:ci`, `bun run build` | All passed; **6 tests** in 4 files; production build succeeded. |
+| Mobile | `flutter pub get`, `dart format --set-exit-if-changed lib test`, `flutter analyze`, `flutter test`, `flutter build apk --debug` | All passed; **4 tests passed, 1 skipped** (live backend test, opt-in); APK built at `mobile/build/app/outputs/flutter-apk/app-debug.apk`. |
+
+What the tests cover:
+
+- **Backend (QA-01):** lifecycle permissions, organization isolation per resource, estimate versions and decision
+  races, schedule overlap and concurrent assignment, idempotent replay and key mismatch, inventory concurrency,
+  business-hour/holiday SLA, maintenance deduplication, protected file downloads, security (throttling, CSRF).
+- **Web (QA-02):** required-field validation with no request sent + server 422 field errors shown inline and a
+  valid submit; list filters/search read from the URL and sent to the server, filter change updates the URL;
+  unauthenticated visitor redirected to `/login` with no content, requester gets requester navigation only;
+  marking a notification read refetches from the server and the unread count/button update.
+  A test was confirmed to fail when the category required-check was removed from the form.
+- **Mobile (QA-03):** assignment presentation (widget test: address, property, asset, category, priority,
+  appointment in organization time, SLA, estimate, server-allowed actions disabled offline, queued note shown
+  "Pending sync"); queue persistence across a reopened drift database (photos copied out of the picker cache);
+  idempotent replay with a lost response → one note, one file per photo, same command IDs; 409
+  `assignment_changed` → draft kept as conflict until discarded.
+
+## Cross-component / Android
+
+| Scenario | How | Result |
+|---|---|---|
+| APK install + connect to fresh backend | `adb install -r app-debug.apk` on the emulator, default URL `http://10.0.2.2:8000`, sign in as `tech1.bfs` | Jobs list loaded from the live API (5 active jobs); wrong password shows `invalid_credentials`. |
+| E2E-04 offline note | Open job #21 online → `adb shell cmd connectivity airplane-mode enable` → offline banner, actions disabled → note + camera photo saved "Pending sync" → `am force-stop` + relaunch → draft and photo still in the Sync tab → airplane mode off | Queue sent automatically; server has **exactly 1 note with 1 attachment** for that `client_command_id` (checked via `GET /requests/{id}/notes` as dispatcher). |
+| E2E-05 offline conflict | `FIXFLOW_API=http://localhost:8000 flutter test test/live_backend_test.dart` — queue a note under the current assignment, dispatcher unassigns and re-assigns, replay | Server answers 409 `assignment_changed`; draft kept as conflict, no note published. Same test also replays a note after a dropped response → one note + one file. |
+| Inbox / profile | Emulator screens | Notifications with unread count; availability and skills from `/technicians`. |
+| Web ↔ backend | Manual in Chrome (login, organization switch, queue, assignment with slot suggestions, schedule, maintenance) | Works; see KNOWN_LIMITATIONS for what is not automated. |
+
+## Remaining failures
+
+None in the checks above. Known gaps are listed in `docs/KNOWN_LIMITATIONS.md`.

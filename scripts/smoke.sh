@@ -1,6 +1,7 @@
 #!/usr/bin/env sh
-# Verify the running stack: liveness and DB-backed readiness.
+# Smoke test of the running, seeded stack through real HTTP (QA-08): health, a full request lifecycle and
+# expected 401/404/409 failures. Runs scripts/smoke.py inside the backend container against its own API.
+# Exits non-zero on any unexpected result.
 set -eu
-API="${API_URL:-http://localhost:${API_PORT:-8000}}"
-curl -fsS "$API/api/v1/health/live" && echo
-curl -fsS "$API/api/v1/health/ready" && echo
+cd "$(dirname "$0")/.."
+docker compose exec -T backend python - < scripts/smoke.py
