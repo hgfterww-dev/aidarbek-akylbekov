@@ -92,6 +92,9 @@ class AppDb extends _$AppDb {
 
   Future<void> clearJobs() => delete(cachedJobs).go();
 
+  Future<void> deleteJob(String orgId, String id) =>
+      (delete(cachedJobs)..where((t) => t.orgId.equals(orgId) & t.id.equals(id))).go();
+
   Stream<List<QueuedNote>> watchQueue(String orgId, String userId) =>
       (select(queuedNotes)
             ..where((t) => t.orgId.equals(orgId) & t.userId.equals(userId))

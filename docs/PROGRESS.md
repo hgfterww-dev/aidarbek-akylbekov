@@ -30,7 +30,7 @@
 ## Contract issues found
 - None blocking; backend/web untouched.
 - Observation: `GET /technicians` returns all technicians (skills + availability) to a technician; the app filters to its own `user_id`.
-- Observation: no technician-readable asset service-history endpoint; job detail shows the request activity timeline as permitted history.
+- Fixed: ASSET-04/05 were missing. Added `GET /assets/{id}/history` (staff; technicians only for assets of their jobs; requesters 403), web page `/assets/{id}` (linked from properties and request detail), Android job detail section (cached offline).
 - Observation: a note that conflicts after its photos were uploaded leaves those NOTE uploads unattached on the server (not visible as notes).
 
 ## Known problems
@@ -42,3 +42,9 @@
 - `scripts/smoke.sh` -> `scripts/smoke.py`: real HTTP lifecycle + 401/404/409 checks (QA-08); `up.sh` does only health, `reset-local.sh` seeds before smoke.
 - Docs added: README.md, docs/ARCHITECTURE.md, docs/API.md, docs/VERIFICATION.md, docs/AI_USAGE.md; trade-offs in PRODUCT_DECISIONS.md.
 - Left for the author: YouTube demo video + link in README, submission branch/PR (SUBMIT/DEL items).
+
+## Bug pass
+- Android: server photo thumbnails cached a load error forever (offline open) -> provider is now autoDispose, reloads when reopened online.
+- Android: per-job drift stream providers were never disposed -> autoDispose.
+- Android: a job reassigned away stayed in the list as active until the next full sync -> a 404 on job refresh deletes the cached copy.
+- Web: two lint findings fixed earlier (setState in effect, impure Date.now in render).

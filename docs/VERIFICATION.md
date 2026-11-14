@@ -32,19 +32,21 @@ SMOKE PASSED
 
 | Component | Commands | Result |
 |---|---|---|
-| Backend | `uv sync --frozen`, `ruff check .`, `ruff format --check .`, `ty check .`, `pytest -q` | All passed; **80 tests passed** (1 deprecation warning from `starlette.testclient`). Tests run against `fixflow_test` via `TEST_DATABASE_URL`. |
-| Web | `bun install --frozen-lockfile`, `bun run lint` (ESLint, next core-web-vitals + TypeScript), `bun run typecheck` (`tsc --noEmit`, strict), `bun run test:ci`, `bun run build` | All passed; **6 tests** in 4 files; production build succeeded. |
+| Backend | `uv sync --frozen`, `ruff check .`, `ruff format --check .`, `ty check .`, `pytest -q` | All passed; **81 tests passed** (1 deprecation warning from `starlette.testclient`). Tests run against `fixflow_test` via `TEST_DATABASE_URL`. |
+| Web | `bun install --frozen-lockfile`, `bun run lint` (ESLint, next core-web-vitals + TypeScript), `bun run typecheck` (`tsc --noEmit`, strict), `bun run test:ci`, `bun run build` | All passed; **7 tests** in 5 files; production build succeeded. |
 | Mobile | `flutter pub get`, `dart format --set-exit-if-changed lib test`, `flutter analyze`, `flutter test`, `flutter build apk --debug` | All passed; **4 tests passed, 1 skipped** (live backend test, opt-in); APK built at `mobile/build/app/outputs/flutter-apk/app-debug.apk`. |
 
 What the tests cover:
 
 - **Backend (QA-01):** lifecycle permissions, organization isolation per resource, estimate versions and decision
   races, schedule overlap and concurrent assignment, idempotent replay and key mismatch, inventory concurrency,
-  business-hour/holiday SLA, maintenance deduplication, protected file downloads, security (throttling, CSRF).
+  business-hour/holiday SLA, maintenance deduplication, protected file downloads, security (throttling, CSRF),
+  asset history (open work, last service, materials, attachments, next maintenance, role/tenant access).
 - **Web (QA-02):** required-field validation with no request sent + server 422 field errors shown inline and a
   valid submit; list filters/search read from the URL and sent to the server, filter change updates the URL;
   unauthenticated visitor redirected to `/login` with no content, requester gets requester navigation only;
-  marking a notification read refetches from the server and the unread count/button update.
+  marking a notification read refetches from the server and the unread count/button update; the asset history
+  page shows open work, last service, next maintenance and service entries with materials.
   A test was confirmed to fail when the category required-check was removed from the form.
 - **Mobile (QA-03):** assignment presentation (widget test: address, property, asset, category, priority,
   appointment in organization time, SLA, estimate, server-allowed actions disabled offline, queued note shown

@@ -15,7 +15,9 @@ import 'providers.dart';
 import 'queue_screen.dart';
 import 'widgets.dart';
 
-final fileBytesProvider = FutureProvider.family<Uint8List, String>((ref, url) => ref.read(apiProvider).fileBytes(url));
+final fileBytesProvider = FutureProvider.autoDispose.family<Uint8List, String>(
+  (ref, url) => ref.read(apiProvider).fileBytes(url),
+);
 
 class JobScreen extends ConsumerStatefulWidget {
   const JobScreen(this.id, {super.key});
@@ -47,6 +49,8 @@ class _JobScreenState extends ConsumerState<JobScreen> {
       if (mounted) setState(() => _error = null);
     } on ApiException catch (e) {
       if (e.isNetwork) ref.read(onlineProvider.notifier).networkFailed();
+      // Reassigned or removed: drop the stale cached copy so the job and its actions disappear.
+      if (e.status == 404) await ref.read(dbProvider).deleteJob(_org, widget.id);
       if (mounted) setState(() => _error = e);
     } finally {
       if (mounted) setState(() => _loading = false);

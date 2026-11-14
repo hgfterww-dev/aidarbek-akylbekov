@@ -210,7 +210,7 @@ class JobView {
   List<Json> list(String key) => ((extras[key] as List?) ?? const []).cast<Json>();
 }
 
-final jobProvider = StreamProvider.family<JobView?, String>((ref, id) {
+final jobProvider = StreamProvider.autoDispose.family<JobView?, String>((ref, id) {
   final org = ref.watch(authProvider.select((s) => s.me?.currentOrgId));
   if (org == null) return Stream.value(null);
   return ref
