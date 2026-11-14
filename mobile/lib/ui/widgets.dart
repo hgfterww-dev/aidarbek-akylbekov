@@ -1,0 +1,210 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../data/api.dart';
+import 'providers.dart';
+
+class StateView extends StatelessWidget {
+  const StateView({super.key, required this.icon, required this.title, this.message, this.action, this.onAction});
+
+  final IconData icon;
+  final String title;
+  final String? message;
+  final String? action;
+  final VoidCallback? onAction;
+
+  factory StateView.error(ApiException e, {VoidCallback? onRetry, Key? key}) => switch (e.status) {
+    null => StateView(
+      key: key,
+      icon: Icons.cloud_off,
+      title: 'You are offline',
+      message: e.message,
+      action: 'Retry',
+      onAction: onRetry,
+    ),
+    401 => StateView(key: key, icon: Icons.lock_clock, title: 'Session expired', message: e.message),
+    403 => StateView(
+      key: key,
+      icon: Icons.block,
+      title: 'Permission denied',
+      message: '${e.message} (${e.code})',
+      action: 'Retry',
+      onAction: onRetry,
+    ),
+    _ => StateView(
+      key: key,
+      icon: Icons.error_outline,
+      title: 'Something went wrong',
+      message: '${e.message} (${e.status} ${e.code})',
+      action: 'Retry',
+      onAction: onRetry,
+    ),
+  };
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.all(32),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 48, color: Theme.of(context).colorScheme.outline),
+          const SizedBox(height: 12),
+          Text(title, style: Theme.of(context).textTheme.titleMedium, textAlign: TextAlign.center),
+          if (message != null) ...[const SizedBox(height: 8), Text(message!, textAlign: TextAlign.center)],
+          if (action != null) ...[
+            const SizedBox(height: 16),
+            FilledButton.tonal(onPressed: onAction, child: Text(action!)),
+          ],
+        ],
+      ),
+    ),
+  );
+}
+
+class OfflineBanner extends ConsumerWidget {
+  const OfflineBanner({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final online = ref.watch(onlineProvider);
+    final forced = ref.watch(settingsProvider.select((s) => s.forceOffline));
+    if (online) return const SizedBox.shrink();
+    return MaterialBanner(
+      leading: const Icon(Icons.cloud_off),
+      content: Text(
+        forced
+            ? 'Simulated offline mode (Settings). Showing cached data; notes are queued.'
+            : 'Offline. Showing cached data; notes are queued and sent when the server is reachable.',
+      ),
+      actions: [TextButton(onPressed: () => ref.read(onlineProvider.notifier).check(), child: const Text('Check'))],
+    );
+  }
+}
+
+class Pill extends StatelessWidget {
+  const Pill(this.text, {super.key, this.color, this.icon});
+
+  final String text;
+  final Color? color;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = color ?? Theme.of(context).colorScheme.secondary;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: c.withValues(alpha: 0.12),
+        border: Border.all(color: c.withValues(alpha: 0.5)),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[Icon(icon, size: 14, color: c), const SizedBox(width: 4)],
+          Text(
+            text,
+            style: TextStyle(fontSize: 12, color: c, fontWeight: FontWeight.w600),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+Color slaColor(String state) => switch (state) {
+  'OVERDUE' => Colors.red.shade700,
+  'AT_RISK' => Colors.orange.shade800,
+  _ => Colors.green.shade700,
+};
+
+IconData slaIcon(String state) => switch (state) {
+  'OVERDUE' => Icons.warning_amber,
+  'AT_RISK' => Icons.schedule,
+  _ => Icons.check_circle_outline,
+};
+
+Color priorityColor(String p) => switch (p) {
+  'HIGH' => Colors.red.shade700,
+  'LOW' => Colors.blueGrey,
+  _ => Colors.indigo,
+};
+
+void showApiError(BuildContext context, Object e) {
+  final text = e is ApiException ? (e.isNetwork ? e.message : '${e.message} (${e.status} ${e.code})') : '$e';
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(text), backgroundColor: Theme.of(context).colorScheme.error));
+}
+
+void showInfo(BuildContext context, String text) {
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(text)));
+}
+
+Future<bool> confirm(BuildContext context, String title, String message, String action) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(action)),
+        ],
+      ),
+    ) ??
+    false;
+
+class Section extends StatelessWidget {
+  const Section(this.title, this.children, {super.key, this.trailing});
+
+  final String title;
+  final List<Widget> children;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    margin: const EdgeInsets.fromLTRB(12, 6, 12, 6),
+    child: Padding(
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text(title, style: Theme.of(context).textTheme.titleSmall)),
+              ?trailing,
+            ],
+          ),
+          const SizedBox(height: 8),
+          ...children,
+        ],
+      ),
+    ),
+  );
+}
+
+class Field extends StatelessWidget {
+  const Field(this.label, this.value, {super.key});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 3),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 110,
+          child: Text(label, style: TextStyle(color: Theme.of(context).colorScheme.outline)),
+        ),
+        Expanded(child: Text(value)),
+      ],
+    ),
+  );
+}

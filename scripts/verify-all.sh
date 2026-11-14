@@ -11,3 +11,9 @@ uv run pytest -q
 cd ../web
 bun install --frozen-lockfile
 bun run build
+cd ../mobile
+flutter pub get
+dart format --output=none --set-exit-if-changed lib test
+flutter analyze
+flutter test
+flutter build apk --debug
