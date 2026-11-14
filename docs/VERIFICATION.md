@@ -28,6 +28,17 @@ ok  requester closed the request
 SMOKE PASSED
 ```
 
+## Concurrency simulation (`sh scripts/simulate-concurrency.sh`, SEED-06)
+
+```
+ok  overlapping assignments in parallel -> 200 + 409 schedule_conflict
+ok  two parallel consumptions of 2 from stock 3 -> 201 + 409 insufficient_stock, stock 1
+ok  five parallel deliveries of one note command -> one note
+CONCURRENCY SIMULATION PASSED
+```
+
+Run twice in a row; both passed (each run creates its own requests and inventory item).
+
 ## Automated checks (`./scripts/verify-all.sh`, exit 0)
 
 | Component | Commands | Result |
@@ -43,7 +54,7 @@ What the tests cover:
   business-hour/holiday SLA, maintenance deduplication, protected file downloads, security (throttling, CSRF),
   asset history (open work, last service, materials, attachments, next maintenance, role/tenant access).
 - **Web (QA-02):** required-field validation with no request sent + server 422 field errors shown inline and a
-  valid submit; list filters/search read from the URL and sent to the server, filter change updates the URL;
+  valid submit; list filters/search (status, text, property, created date range in the organization timezone) read from the URL and sent to the server, filter change updates the URL;
   unauthenticated visitor redirected to `/login` with no content, requester gets requester navigation only;
   marking a notification read refetches from the server and the unread count/button update; the asset history
   page shows open work, last service, next maintenance and service entries with materials.

@@ -48,3 +48,9 @@
 - Android: per-job drift stream providers were never disposed -> autoDispose.
 - Android: a job reassigned away stayed in the list as active until the next full sync -> a 404 on job refresh deletes the cached copy.
 - Web: two lint findings fixed earlier (setState in effect, impure Date.now in render).
+
+## Spec audit pass 2
+- Fixed: REQ-04/E2E-11 web request list had no property or date filters -> added (organization-timezone day bounds, inclusive end).
+- Fixed: REQ-03 web had no way to link duplicates -> "Link duplicate" action for staff (by request number, optional reason).
+- Fixed: SEED-06 had no concurrency simulation -> `scripts/simulate-concurrency.sh`.
+- Still open (documented): requester <-> property authorization (ASSET-03), Russian UI (optional per DOC-07), demo video.

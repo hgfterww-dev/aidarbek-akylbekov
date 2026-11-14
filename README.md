@@ -58,6 +58,9 @@ Other commands:
 - `sh scripts/migrate.sh` — apply migrations explicitly (also automatic on backend start).
 - `sh scripts/escalate.sh [--now ISO]`, `sh scripts/generate-maintenance.sh [--as-of YYYY-MM-DD]` — SLA escalation and maintenance
   generation jobs (run on demand or from cron).
+- `sh scripts/simulate-concurrency.sh` — **development only**: parallel double-booking, stock-race and duplicate
+  offline-replay requests against the running stack; fails if any guard is violated (SEED-06). The offline Android
+  scenario is exercised with Settings → *Simulate offline* in the app.
 - `sh scripts/reset-local.sh --yes` — **destructive**: deletes the local compose database volume, recreates, migrates,
   seeds and smoke-tests. Only touches this compose project.
 

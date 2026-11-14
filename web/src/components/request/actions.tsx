@@ -4,10 +4,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useCategories } from "@/components/filters";
 import { Button, ErrorBanner, Field, inputCls, Modal } from "@/components/ui";
-import { api, newCommandId, qs } from "@/lib/api";
+import { api, ApiError, newCommandId, qs } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { dateTime, isoToZonedInput, label, zonedToIso } from "@/lib/format";
-import { PRIORITIES, type Candidate, type RequestDetail } from "@/lib/types";
+import { PRIORITIES, type Candidate, type Page, type RequestDetail, type RequestItem } from "@/lib/types";
 
 type Kind =
   | "triage"
@@ -24,7 +24,8 @@ type Kind =
   | "reopen"
   | "cancel"
   | "change_priority"
-  | "change_category";
+  | "change_category"
+  | "duplicate";
 
 const META: Record<Kind, { text: string; variant?: "primary" | "secondary" | "danger"; confirm?: string }> = {
   triage: { text: "Triage" },
@@ -42,13 +43,16 @@ const META: Record<Kind, { text: string; variant?: "primary" | "secondary" | "da
   cancel: { text: "Cancel request", variant: "danger", confirm: "Canceled requests cannot be reopened." },
   change_priority: { text: "Change priority", variant: "secondary" },
   change_category: { text: "Change category", variant: "secondary" },
+  duplicate: { text: "Link duplicate", variant: "secondary" },
 };
 
 const PATH: Partial<Record<Kind, string>> = { change_priority: "priority", change_category: "category" };
 
 export function ActionsBar({ req }: { req: RequestDetail }) {
+  const { isStaff } = useAuth();
   const [open, setOpen] = useState<Kind | null>(null);
   const actions = req.allowed_actions.filter((a): a is Kind => a in META);
+  if (isStaff && !req.duplicate_of_id) actions.push("duplicate");
   if (!actions.length) return <p className="text-sm text-slate-500">No actions are available to you in the current state.</p>;
   return (
     <>
@@ -76,12 +80,14 @@ function ActionForm({ kind, req, onDone }: { kind: Kind; req: RequestDetail; onD
   const [priority, setPriority] = useState(req.priority);
   const [category, setCategory] = useState(req.category.id);
   const [image, setImage] = useState<File | null>(null);
+  const [dupOf, setDupOf] = useState("");
   const [key] = useState(() => newCommandId(kind));
   const cats = useCategories();
 
   const needsReason = ["unassign", "decline", "block", "unblock", "reopen", "change_priority", "change_category"].includes(kind) ||
     (isStaff && (kind === "close" || kind === "cancel"));
-  const optionalReason = kind === "triage" || kind === "close" || kind === "cancel";
+  const optionalReason = kind === "triage" || kind === "close" || kind === "cancel" || kind === "duplicate";
+  const dupNumber = Number(dupOf.trim().replace(/^#/, ""));
 
   const run = useMutation({
     mutationFn: async () => {
@@ -92,6 +98,15 @@ function ActionForm({ kind, req, onDone }: { kind: Kind; req: RequestDetail; onD
         form.set("client_command_id", `${key}-img`);
         if (req.assignment) form.set("assignment_id", req.assignment.id);
         await api(`/requests/${req.id}/files`, { form });
+      }
+      if (kind === "duplicate") {
+        const found = await api<Page<RequestItem>>(`/requests${qs({ q: String(dupNumber), page_size: 5 })}`);
+        const target = found.items.find((x) => x.number === dupNumber);
+        if (!target) throw new ApiError(422, "not_found", `Request #${dupNumber} was not found in this organization`);
+        return api<RequestDetail>(`/requests/${req.id}/duplicate`, {
+          body: { duplicate_of_id: target.id, ...(reason.trim() ? { reason } : {}) },
+          headers: { "Idempotency-Key": key },
+        });
       }
       const body: Record<string, unknown> | undefined =
         kind === "complete"
@@ -119,7 +134,11 @@ function ActionForm({ kind, req, onDone }: { kind: Kind; req: RequestDetail; onD
 
   if (kind === "assign" || kind === "reschedule") return <AssignForm req={req} reschedule={kind === "reschedule"} onDone={onDone} />;
 
-  const tooShort = (needsReason && reason.trim().length < 3) || (kind === "complete" && note.trim().length < 20);
+  const tooShort =
+    (needsReason && reason.trim().length < 3) ||
+    (kind === "complete" && note.trim().length < 20) ||
+    (kind === "duplicate" && (!Number.isInteger(dupNumber) || dupNumber <= 0 || dupNumber === req.number)) ||
+    (optionalReason && reason.trim().length > 0 && reason.trim().length < 3);
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!tooShort && !run.isPending) run.mutate();
@@ -139,6 +158,11 @@ function ActionForm({ kind, req, onDone }: { kind: Kind; req: RequestDetail; onD
               ))}
             </select>
           )}
+        </Field>
+      )}
+      {kind === "duplicate" && (
+        <Field label="Duplicate of request number" hint="The original request this one repeats, e.g. 12. The link is kept in history.">
+          {(p) => <input {...p} className={inputCls} inputMode="numeric" value={dupOf} placeholder="#12" onChange={(e) => setDupOf(e.target.value)} />}
         </Field>
       )}
       {kind === "change_category" && (

@@ -8,11 +8,16 @@ import { CategorySelect, TechnicianSelect } from "@/components/filters";
 import { Button, Card, Empty, ErrorBanner, Field, inputCls, Pagination, PriorityBadge, SlaBadge, Spinner, StatusBadge } from "@/components/ui";
 import { api, qs } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { dateTime, label } from "@/lib/format";
-import { PRIORITIES, STATUSES, type Page, type RequestItem } from "@/lib/types";
+import { dateTime, label, zonedToIso } from "@/lib/format";
+import { PRIORITIES, STATUSES, type Page, type Property, type RequestItem } from "@/lib/types";
 
 const TERMINAL = new Set(["COMPLETED", "CLOSED", "CANCELED"]);
 const PAGE_SIZE = 20;
+
+function nextDay(d: string): string {
+  const [y, m, day] = d.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, day + 1)).toISOString().slice(0, 10);
+}
 
 export default function RequestsPage() {
   const { isStaff, role, tz } = useAuth();
@@ -48,6 +53,9 @@ export default function RequestsPage() {
     category_id: get("category_id"),
     technician_id: get("technician_id"),
     sla_state: get("sla_state"),
+    property_id: get("property_id"),
+    created_from: get("from") ? zonedToIso(`${get("from")}T00:00`, tz) : "",
+    created_to: get("to") ? zonedToIso(`${nextDay(get("to"))}T00:00`, tz) : "",
     sort: get("sort") || "newest",
     page,
     page_size: PAGE_SIZE,
@@ -57,7 +65,13 @@ export default function RequestsPage() {
     queryFn: () => api<Page<RequestItem>>(`/requests${qs(params)}`),
     placeholderData: keepPreviousData,
   });
-  const anyFilter = ["q", "status", "priority", "category_id", "technician_id", "sla_state"].some((k) => get(k));
+  const anyFilter = ["q", "status", "priority", "category_id", "technician_id", "sla_state", "property_id", "from", "to"].some((k) => get(k));
+  const properties = useQuery({
+    queryKey: ["properties", "all"],
+    queryFn: () => api<Page<Property>>("/properties?page_size=100"),
+    enabled: role !== "TECHNICIAN",
+    staleTime: 60_000,
+  });
 
   return (
     <div className="space-y-4">
@@ -110,6 +124,26 @@ export default function RequestsPage() {
           </Field>
           <Field label="Category">{(p) => <CategorySelect id={p.id} value={get("category_id")} onChange={(v) => set({ category_id: v })} />}</Field>
           {isStaff && <Field label="Technician">{(p) => <TechnicianSelect id={p.id} value={get("technician_id")} onChange={(v) => set({ technician_id: v })} />}</Field>}
+          {role !== "TECHNICIAN" && (
+            <Field label="Property">
+              {(p) => (
+                <select {...p} className={inputCls} value={get("property_id")} onChange={(e) => set({ property_id: e.target.value })}>
+                  <option value="">All properties</option>
+                  {properties.data?.items.map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+          )}
+          <Field label={`Created from (${tz})`}>
+            {(p) => <input {...p} type="date" className={inputCls} value={get("from")} onChange={(e) => set({ from: e.target.value })} />}
+          </Field>
+          <Field label="Created to (inclusive)">
+            {(p) => <input {...p} type="date" className={inputCls} value={get("to")} onChange={(e) => set({ to: e.target.value })} />}
+          </Field>
           <Field label="Sort by">
             {(p) => (
               <select {...p} className={inputCls} value={get("sort") || "newest"} onChange={(e) => set({ sort: e.target.value })}>

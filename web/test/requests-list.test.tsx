@@ -20,12 +20,13 @@ const item = (n: number, title: string, priority: string) => ({
 
 test("filters from the URL are sent to the server and changing a filter updates the URL", async () => {
   nav.path = "/requests";
-  nav.search = new URLSearchParams("status=TRIAGED&q=leak&page=2");
+  nav.search = new URLSearchParams("status=TRIAGED&q=leak&page=2&from=2026-11-01&to=2026-11-13&property_id=p1");
   serve((c) => {
     if (c.path === "/auth/me") return { body: me("DISPATCHER") };
     if (c.path.startsWith("/requests?")) return { body: { ...page([item(12, "Leaking pipe", "HIGH")]), total: 21, page: 2 } };
     if (c.path.startsWith("/categories")) return { body: [] };
     if (c.path.startsWith("/technicians")) return { body: [] };
+    if (c.path.startsWith("/properties")) return { body: page([{ id: "p1", name: "School No. 61", address: "x" }]) };
   });
   renderApp(<RequestsPage />);
 
@@ -36,6 +37,9 @@ test("filters from the URL are sent to the server and changing a filter updates 
   expect(sent.get("q")).toBe("leak");
   expect(sent.get("page")).toBe("2");
   expect(sent.get("page_size")).toBe("20");
+  expect(sent.get("property_id")).toBe("p1");
+  expect(sent.get("created_from")).toBe("2026-10-31T18:00:00.000Z");
+  expect(sent.get("created_to")).toBe("2026-11-13T18:00:00.000Z");
 
   fireEvent.change(screen.getByLabelText("Priority"), { target: { value: "HIGH" } });
   expect(nav.replace.mock.calls).toHaveLength(1);
