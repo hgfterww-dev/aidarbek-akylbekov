@@ -138,7 +138,7 @@ function Assets({ property }: { property: Property }) {
               <strong>{a.code}</strong> · {a.name} {a.asset_type && `(${a.asset_type})`} · {label(a.status)}
             </span>
             <span className="flex gap-2">
-              <Link className="text-indigo-700 underline-offset-2 hover:underline" href={`/requests?q=${encodeURIComponent(property.address)}`}>
+              <Link className="text-indigo-700 underline-offset-2 hover:underline" href={`/assets/${a.id}`}>
                 History
               </Link>
               <Button variant="ghost" onClick={() => setEdit(a)}>

@@ -256,7 +256,7 @@ export function EstimatesPanel({ req }: { req: RequestDetail }) {
 
 // Notes and files
 
-function Thumb({ f }: { f: FileInfo }) {
+export function Thumb({ f }: { f: FileInfo }) {
   return (
     <a href={f.url} target="_blank" rel="noreferrer" className="block">
       {/* eslint-disable-next-line @next/next/no-img-element */}

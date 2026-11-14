@@ -104,6 +104,8 @@ class Api {
 
   Future<List<Json>> materials(String id) async => (await _send('GET', '/requests/$id/materials') as List).cast<Json>();
 
+  Future<Json> assetHistory(String assetId) async => await _send('GET', '/assets/$assetId/history') as Json;
+
   Future<Json> action(String id, String action, {Json? body, required String idempotencyKey}) async =>
       await _send('POST', '/requests/$id/$action', data: body, idempotencyKey: idempotencyKey) as Json;
 

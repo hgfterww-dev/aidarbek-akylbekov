@@ -23,7 +23,7 @@ function Row({ k, children }: { k: string; children: React.ReactNode }) {
 
 export default function RequestDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const { tz, membership } = useAuth();
+  const { tz, membership, role } = useAuth();
   const q = useQuery({ queryKey: ["request", id], queryFn: () => api<RequestDetail>(`/requests/${id}`) });
 
   if (q.error instanceof ApiError && q.error.status === 404)
@@ -61,7 +61,7 @@ export default function RequestDetailPage() {
               <Row k="Property">
                 {r.property.name}, {r.address}
               </Row>
-              <Row k="Asset">{r.asset?.name ?? "—"}</Row>
+              <Row k="Asset">{r.asset ? (role === "REQUESTER" ? r.asset.name : <TextLink href={`/assets/${r.asset.id}`}>{r.asset.name}</TextLink>) : "—"}</Row>
               <Row k="Created">{dateTime(r.created_at, tz)}</Row>
               {r.preferred_start_at && (
                 <Row k="Preferred visit">

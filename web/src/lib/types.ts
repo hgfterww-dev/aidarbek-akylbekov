@@ -340,3 +340,27 @@ export interface Staff {
   role: Role;
   is_active: boolean;
 }
+
+export interface ServiceEntry {
+  request_id: string;
+  number: number;
+  title: string;
+  status: RequestStatus;
+  serviced_at: string;
+  technician_name: string | null;
+  outcome: string;
+  materials: { item_code: string; item_name: string; unit: string; quantity: number; total: number }[];
+  materials_total: number;
+  attachments: FileInfo[];
+}
+
+export interface AssetHistory {
+  asset: Asset;
+  property: { id: string; name: string; address: string };
+  open_requests: RequestItem[];
+  requests: RequestItem[];
+  last_completed: ServiceEntry | null;
+  next_maintenance: { plan_id: string; title: string; occurrence_date: string } | null;
+  history: ServiceEntry[];
+  currency: string;
+}

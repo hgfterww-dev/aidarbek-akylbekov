@@ -95,6 +95,22 @@ void main() {
             ],
             'activity': [],
             'materials': [],
+            'asset_history': {
+              'open_requests': [{}],
+              'next_maintenance': {'plan_id': 'p1', 'title': 'Boiler inspection', 'occurrence_date': '2026-12-01'},
+              'history': [
+                {
+                  'number': 7,
+                  'technician_name': 'Kanat HVAC',
+                  'serviced_at': '2026-10-01T08:00:00Z',
+                  'outcome': 'Replaced pressure valve',
+                  'materials': [
+                    {'total': 2500},
+                  ],
+                  'materials_total': 2500,
+                },
+              ],
+            },
           }),
         ),
         syncedAt: DateTime.utc(2026, 11, 14, 6),
@@ -153,6 +169,11 @@ void main() {
     expect(find.text('Arrived, shutting off the water'), findsOneWidget);
     expect(find.text('Pending sync'), findsOneWidget);
     expect(find.text('Add note'), findsOneWidget, reason: 'notes can be queued offline');
+
+    await tester.scrollUntilVisible(find.text('Asset service history'), 200);
+    expect(find.text('2026-12-01 · Boiler inspection'), findsOneWidget);
+    expect(find.textContaining('Replaced pressure valve'), findsOneWidget);
+    expect(find.textContaining('Materials: 25.00 KGS'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));

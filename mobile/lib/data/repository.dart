@@ -26,7 +26,7 @@ class JobsRepository {
       String? extras = old?.extras;
       if (const {'SCHEDULED', 'ACCEPTED', 'IN_PROGRESS', 'BLOCKED'}.contains(item['status'])) {
         json = await api.job(id);
-        extras = jsonEncode(await _extras(api, id));
+        extras = jsonEncode(await _extras(api, json));
       } else if (old != null && (jsonDecode(old.json) as Json)['updated_at'] != null) {
         json = {...jsonDecode(old.json) as Json, ...item, 'allowed_actions': <String>[]};
       }
@@ -39,7 +39,7 @@ class JobsRepository {
 
   Future<void> refresh(Api api, String orgId, String id) async {
     final json = await api.job(id);
-    final extras = await _extras(api, id);
+    final extras = await _extras(api, json);
     await db.upsertJob(
       CachedJobsCompanion.insert(
         orgId: orgId,
@@ -64,9 +64,19 @@ class JobsRepository {
     );
   }
 
-  Future<Json> _extras(Api api, String id) async {
+  Future<Json> _extras(Api api, Json job) async {
+    final id = job['id'] as String;
     final r = await Future.wait([api.notes(id), api.activity(id), api.materials(id)]);
-    return {'notes': r[0], 'activity': r[1], 'materials': r[2]};
+    final assetId = (job['asset'] as Json?)?['id'] as String?;
+    Json? history;
+    if (assetId != null) {
+      try {
+        history = await api.assetHistory(assetId);
+      } on ApiException catch (e) {
+        if (e.isNetwork) rethrow;
+      }
+    }
+    return {'notes': r[0], 'activity': r[1], 'materials': r[2], 'asset_history': history};
   }
 }
 

@@ -5,6 +5,7 @@ from app import errors
 from app.api import (
     activity,
     admin,
+    assets,
     auth,
     catalog,
     estimates,
@@ -52,6 +53,7 @@ for module in (
     activity,
     reports,
     admin,
+    assets,
 ):
     api.include_router(module.router)
 api.include_router(lifecycle.schedule_router)

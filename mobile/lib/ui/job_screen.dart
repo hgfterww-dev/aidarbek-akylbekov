@@ -252,6 +252,7 @@ class _JobScreenState extends ConsumerState<JobScreen> {
                 if (!online) const Text('Recording materials changes stock and needs a connection.'),
               ],
             ]),
+            if (v.extras['asset_history'] is Map) _assetHistory(v.extras['asset_history'] as Json, tz),
             Section('History', [
               for (final e in v.list('activity').reversed.take(30))
                 Field(
@@ -299,6 +300,26 @@ class _JobScreenState extends ConsumerState<JobScreen> {
       ),
     );
   }
+}
+
+Widget _assetHistory(Json h, String tz) {
+  final entries = ((h['history'] as List?) ?? const []).cast<Json>();
+  final next = h['next_maintenance'] as Json?;
+  final open = ((h['open_requests'] as List?) ?? const []).length;
+  return Section('Asset service history', [
+    Field('Open work', '$open request(s)'),
+    Field('Next maintenance', next == null ? 'None scheduled' : '${next['occurrence_date']} · ${next['title']}'),
+    if (entries.isEmpty) const Text('No completed service yet'),
+    for (final e in entries.take(5))
+      Field(
+        fmtDateTime(DateTime.parse(e['serviced_at'] as String), tz),
+        [
+          '#${e['number']} · ${e['technician_name'] ?? 'Unknown'}',
+          '${e['outcome']}',
+          if ((e['materials'] as List).isNotEmpty) 'Materials: ${money(e['materials_total'] as int)}',
+        ].join('\n'),
+      ),
+  ]);
 }
 
 class _NoteTile extends StatelessWidget {
