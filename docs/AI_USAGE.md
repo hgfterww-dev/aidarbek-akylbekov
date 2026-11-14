@@ -26,5 +26,6 @@
   The Android offline scenario was run on an emulator against the live stack (airplane mode, process kill, reconnect)
   and the server state was inspected to confirm exactly one note and one attachment. `mobile/test/live_backend_test.dart`
   repeats the replay and reassignment conflict against the real API.
-- **Human review.** Generated code was read before committing; invariants from `CLAUDE.md` (tenant filter,
-  money in tyiyn, DB-level constraints, idempotency in the DB, error format) were checked in review.
+- **Human review.** Generated code was read before committing; a short list of project invariants given to the
+  assistant (tenant filter, money in tyiyn, DB-level constraints, idempotency in the DB, error format) was checked in
+  review.
