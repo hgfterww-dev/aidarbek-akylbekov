@@ -45,7 +45,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final baseUrl = ref.watch(settingsProvider.select((s) => s.baseUrl));
     return Scaffold(
       appBar: AppBar(
-        title: Text(tr('FixFlow Technician')),
         actions: [
           IconButton(
             tooltip: tr('Settings'),
@@ -61,11 +60,23 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(tr('Sign in'), style: Theme.of(context).textTheme.headlineSmall),
+                const AppLogo(),
                 const SizedBox(height: 16),
+                Text(
+                  tr('FixFlow Technician'),
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  tr('Sign in'),
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: Theme.of(context).colorScheme.outline),
+                ),
+                const SizedBox(height: 32),
                 TextField(
                   controller: _email,
-                  decoration: InputDecoration(labelText: tr('Email'), border: OutlineInputBorder()),
+                  decoration: InputDecoration(labelText: tr('Email'), prefixIcon: const Icon(Icons.mail_outline)),
                   keyboardType: TextInputType.emailAddress,
                   autofillHints: const [AutofillHints.email],
                   textInputAction: TextInputAction.next,
@@ -73,7 +84,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 const SizedBox(height: 12),
                 TextField(
                   controller: _password,
-                  decoration: InputDecoration(labelText: tr('Password'), border: OutlineInputBorder()),
+                  decoration: InputDecoration(labelText: tr('Password'), prefixIcon: const Icon(Icons.lock_outline)),
                   obscureText: true,
                   autofillHints: const [AutofillHints.password],
                   onSubmitted: (_) => _submit(),

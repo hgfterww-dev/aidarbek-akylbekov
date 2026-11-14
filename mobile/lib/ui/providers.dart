@@ -96,6 +96,8 @@ class AuthNotifier extends Notifier<AuthState> {
 
   AppDb get _db => ref.read(dbProvider);
 
+  Api get _api => buildApi(ref.read(settingsProvider), state.token, onUnauthorized: (e) => _expireOn401(ref, e));
+
   Future<void> _save(String token, Me me) async {
     await _db.setValue('token', token);
     await _db.setValue('me', jsonEncode(me.raw));
@@ -106,7 +108,7 @@ class AuthNotifier extends Notifier<AuthState> {
   }
 
   Future<void> login(String email, String password) async {
-    final api = Api(ref.read(settingsProvider).baseUrl, null);
+    final api = buildApi(ref.read(settingsProvider), null);
     final res = await api.login(email, password);
     final me = Me(res);
     if (state.me != null && state.me!.userId != me.userId) await _db.clearJobs();
@@ -114,13 +116,13 @@ class AuthNotifier extends Notifier<AuthState> {
   }
 
   Future<void> selectOrganization(String orgId) async {
-    final me = Me(await ref.read(apiProvider).selectOrganization(orgId));
+    final me = Me(await _api.selectOrganization(orgId));
     await _save(state.token!, me);
   }
 
   Future<void> refreshMe() async {
     if (state.token == null || state.expired) return;
-    final me = Me(await ref.read(apiProvider).me());
+    final me = Me(await _api.me());
     if (me.currentOrgId != state.me?.currentOrgId) await _db.clearJobs();
     await _save(state.token!, me);
   }
@@ -135,7 +137,7 @@ class AuthNotifier extends Notifier<AuthState> {
     final token = state.token;
     if (token != null && !state.expired) {
       try {
-        await ref.read(apiProvider).logout();
+        await _api.logout();
       } on ApiException {
         // Signing out locally still works offline; the server session expires on its own.
       }
@@ -149,9 +151,7 @@ class AuthNotifier extends Notifier<AuthState> {
 
 final authProvider = NotifierProvider<AuthNotifier, AuthState>(AuthNotifier.new);
 
-final apiProvider = Provider<Api>((ref) {
-  final settings = ref.watch(settingsProvider);
-  final token = ref.watch(authProvider.select((s) => s.token));
+Api buildApi(AppSettings settings, String? token, {void Function(ApiException)? onUnauthorized}) {
   final dio = Dio(
     BaseOptions(
       baseUrl: '${settings.baseUrl.replaceAll(RegExp(r'/+$'), '')}/api/v1',
@@ -168,16 +168,21 @@ final apiProvider = Provider<Api>((ref) {
       ),
     );
   }
-  return Api(
-    settings.baseUrl,
-    token,
-    dio: dio,
-    onUnauthorized: (e) {
-      if (e.code == 'invalid_credentials') return;
-      ref.read(authProvider.notifier).expire(e.message);
-    },
-  );
-});
+  return Api(settings.baseUrl, token, dio: dio, onUnauthorized: onUnauthorized);
+}
+
+void _expireOn401(Ref ref, ApiException e) {
+  if (e.code == 'invalid_credentials') return;
+  ref.read(authProvider.notifier).expire(e.message);
+}
+
+final apiProvider = Provider<Api>(
+  (ref) => buildApi(
+    ref.watch(settingsProvider),
+    ref.watch(authProvider.select((s) => s.token)),
+    onUnauthorized: (e) => _expireOn401(ref, e),
+  ),
+);
 
 class OnlineNotifier extends Notifier<bool> {
   Timer? _timer;

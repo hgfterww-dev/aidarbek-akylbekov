@@ -96,12 +96,8 @@ class Pill extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = color ?? Theme.of(context).colorScheme.secondary;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        color: c.withValues(alpha: 0.12),
-        border: Border.all(color: c.withValues(alpha: 0.5)),
-        borderRadius: BorderRadius.circular(12),
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(color: c.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(999)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -210,4 +206,44 @@ class Field extends StatelessWidget {
       ],
     ),
   );
+}
+
+class AppLogo extends StatelessWidget {
+  const AppLogo({super.key, this.size = 72});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(size * 0.28),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF6366F1), Color(0xFF4338CA)],
+        ),
+      ),
+      child: CustomPaint(painter: _LogoPainter()),
+    ),
+  );
+}
+
+class _LogoPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final k = size.width * 0.76 / 66;
+    final off = size.width * 0.12 - 21 * k;
+    Rect r(double x, double y, double w, double h) => Rect.fromLTWH(off + x * k, off + y * k, w * k, h * k);
+    final white = Paint()..color = Colors.white;
+    for (final b in [r(35, 30, 12, 48), r(35, 30, 35, 12), r(35, 50, 27, 11)]) {
+      canvas.drawRRect(RRect.fromRectAndRadius(b, Radius.circular(5 * k)), white);
+    }
+    canvas.drawCircle(Offset(off + 68 * k, off + 72 * k), 6 * k, Paint()..color = const Color(0xFFFBBF24));
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

@@ -187,19 +187,33 @@ class JobTile extends StatelessWidget {
     final a = job.assignment;
     final sla = job.sla;
     return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       child: InkWell(
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => JobScreen(job.id))),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
+        child: Container(
+          decoration: BoxDecoration(
+            border: Border(left: BorderSide(color: slaColor(sla.state), width: 4)),
+          ),
+          padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('#${job.number} ${job.title}', style: Theme.of(context).textTheme.titleSmall),
-              const SizedBox(height: 4),
-              Text('${job.property} · ${job.address}', maxLines: 1, overflow: TextOverflow.ellipsis),
-              if (a != null) Text(fmtWindow(a.startAt, a.endAt, timezone)),
+              Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: '#${job.number}  ',
+                      style: TextStyle(color: Theme.of(context).colorScheme.primary),
+                    ),
+                    TextSpan(text: job.title),
+                  ],
+                ),
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+              ),
               const SizedBox(height: 6),
+              _InfoRow(Icons.place_outlined, '${job.property} · ${job.address}'),
+              if (a != null) _InfoRow(Icons.schedule, fmtWindow(a.startAt, a.endAt, timezone)),
+              const SizedBox(height: 8),
               Wrap(
                 spacing: 6,
                 runSpacing: 4,
@@ -213,6 +227,35 @@ class JobTile extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _InfoRow extends StatelessWidget {
+  const _InfoRow(this.icon, this.text);
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Padding(
+      padding: const EdgeInsets.only(top: 2),
+      child: Row(
+        children: [
+          Icon(icon, size: 16, color: muted),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: muted),
+            ),
+          ),
+        ],
       ),
     );
   }
