@@ -61,4 +61,5 @@
 - Fixed: Android sign-out, organization switch and profile refresh threw Riverpod `CircularDependencyError` (AuthNotifier read apiProvider) -> shared `buildApi`, regression test `mobile/test/auth_test.dart`.
 - Android: indigo theme matching the web, dark theme, adaptive "F" launcher icon (replaces the Flutter default).
 - Demo video recorded from a scripted run on a clean database (see docs/VERIFICATION.md); README lists its chapters.
-- Left for the author: upload the video to YouTube and put the URL at the top of README.md; submission branch/PR.
+- Demo video published (Unlisted): https://youtu.be/MbXjV4sVCoA, linked at the top of README.md.
+- Left: submission branch/PR in the shared repository (Sunday 16:00-18:00).

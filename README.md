@@ -1,8 +1,8 @@
 # FixFlow — field service operations platform
 
-**Demo video:** _TODO: add the YouTube link here before submission_
+**Demo video:** https://youtu.be/MbXjV4sVCoA
 
-Demo (3:49, real product behaviour, demo data only):
+Demo (3:50, real product behaviour, demo data only; Russian narration, English on-screen captions):
 0:04 setup · 0:15 web request creation · 0:36 dispatcher assignment with **Suggest slots** (original feature) ·
 0:59 Android technician: offline note, app restart, auto replay, note appears on the web without reload (SSE) ·
 1:57 offline sync conflict · 2:29 completion and live dashboard update · 3:03 `verify-all.sh` + concurrency
